@@ -98,11 +98,11 @@ const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Quiere rodar, pero la espada no lo deja. J.rueda va de 0 a 1 durante el intento
 const queja = $('queja'); let nQueja = 0, relojQueja, temblor = 0;
 function intentarRodar(dt) {
-  if (intenta && !J.rueda && !J.alza && C.fase !== 'fin') { intenta = false; J.rueda = .001; J.vel = 0; const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+  if (intenta && !J.rueda && !J.alza && C.fase !== 'fin') { intenta = false; J.rueda = .001; J.vel = 0; Sonido.toca('capa', { v: .6, t: 1.2 }); const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
   if (C.fase === 'fin') { J.rueda = 0; intenta = false; } if (!J.rueda) return 0;
   const antes = J.rueda, u = J.rueda = antes + dt / 1.35;
   if (antes < .37 && u >= .37) {                     // el tirón
-    temblor = 1; const p = K.punta; C.salpica(p.x, p.y, p.z, 12); C.salpica(J.x, J.y, J.z, 6);
+    temblor = 1; Sonido.toca('hierro', { v: .9, t: .6, eco: .5 }); Sonido.toca('cadena', { v: .7, t: .9 }); Sonido.toca('caida', { v: .8, t: .85, tras: .08 }); const p = K.punta; C.salpica(p.x, p.y, p.z, 12); C.salpica(J.x, J.y, J.z, 6);
     queja.textContent = PESO.quejas[nQueja++ % PESO.quejas.length]; queja.classList.add('ver'); clearTimeout(relojQueja); relojQueja = setTimeout(() => queja.classList.remove('ver'), 1500);
   }
   if (u >= 1) J.rueda = 0;
@@ -122,7 +122,12 @@ function mover(dt) {
   if (mira.id === null) mira.libre -= dt;
   const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * (J.vel + impulso) * dt; J.z += Math.cos(J.dir) * (J.vel + impulso) * dt; empujar(J, .32);
   J.y = suelo(J.x, J.z);
+  const zancada = Math.floor(J.paso / Math.PI);
   if (!J.rueda) J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * 4.1;
+  if (Math.floor(J.paso / Math.PI) !== zancada) {    // pisada, roce del trigo y hierro contra la piedra
+    const camino = distSendero(J.x, J.z) < 2; Sonido.toca('paso', { v: .55, t: .85 }); if (!camino) Sonido.toca('trigo', { v: .3 });
+    Sonido.toca('arrastre', { x: K.punta.x, z: K.punta.z, v: camino ? .32 : .16, t: camino ? .6 : .45, tras: .12, eco: .2 });
+  }
   K.animar(J, dt, calma ? 0 : performance.now() / 1000);
 }
 
@@ -131,13 +136,14 @@ const C3 = h => new THREE.Color(h), MOM = MOMENTOS.map(m => ({ ...m, c: [...m.ci
 let noche = 0, dicho = false;
 function ambiente(dt) {
   if (J.marcha >= HISTORIA.segundos) {
-    if (!dicho) { dicho = true; frase.textContent = HISTORIA.frase; frase.classList.add('ver'); setTimeout(() => { if (C.fase === 'calma') frase.classList.remove('ver'); }, 8500); }
+    if (!dicho) { dicho = true; Sonido.toca('campana', { v: 1, t: .42, eco: 1 }); frase.textContent = HISTORIA.frase; frase.classList.add('ver'); setTimeout(() => { if (C.fase === 'calma') frase.classList.remove('ver'); }, 8500); }
     noche = Math.min(1, noche + dt / HISTORIA.anochecer);
   }
   const p = noche * 2, i = Math.min(1, Math.floor(p)), t = suave(0, 1, p - i), A = MOM[i], B = MOM[i + 1], m = (a, b) => mezcla(a, b, t);
   [uC.arriba.value, uC.hor.value, uC.n1.value, uC.n2.value, sol.color, amb.color, uH.uFlor.value].forEach((c, k) => c.lerpColors(A.c[k], B.c[k], t));
   uC.k.value = m(A.nubes, B.nubes); uC.noche.value = suave(.55, 1, noche);
   E.fog.color.copy(uC.hor.value); E.fog.near = m(A.niebla[0], B.niebla[0]); E.fog.far = m(A.niebla[1], B.niebla[1]);
+  Sonido.noche(suave(.2, .8, noche)); Sonido.escucha(J.x, J.z, giro);
   // el sol baja y se apaga; después sale la luna sobre el castillo
   const relevo = suave(0, .06, Math.abs(noche - .5)), dia = noche < .5, g = dia ? Math.PI + .95 - noche * .5 : -1.75, alto = dia ? mezcla(62, 24, suave(0, .5, noche)) : mezcla(26, 52, suave(.5, 1, noche));
   sol.intensity = Math.PI * m(A.luz[2], B.luz[2]) * relevo; amb.intensity = Math.PI * m(A.luz[3], B.luz[3]);
