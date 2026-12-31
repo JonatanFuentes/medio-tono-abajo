@@ -1,10 +1,10 @@
 'use strict';
-// Música en dos capas (día y noche), efectos con posición y tu propia canción, que se queda solo en tu navegador.
+// Música en dos capas (día y noche) y efectos con posición.
 const Sonido = (() => {
   const VOL = { musica: .5, efectos: .85, viento: .3 }, DURA = 24 * 3 * 60 / 69;       // duración exacta del bucle musical
   const GRUPOS = { paso: 4, trigo: 4, caida: 4, arrastre: 5, golpe: 3, hierro: 3, tierra: 3, maullido: 3, grunido: 2, cadena: 1, campana: 1, capa: 1, mandoble: 1, ronroneo: 1, viento: 1 };
   const $ = id => document.getElementById(id), B = {}, ultimo = {}, vivos = {};
-  let ctx, maestro, efectos, sala, gDia, gNoche, gPropia, propia = null, noche = 0, listo = false, oyente = { x: 0, z: 0, giro: 0 };
+  let ctx, maestro, efectos, sala, gDia, gNoche, noche = 0, listo = false, oyente = { x: 0, z: 0, giro: 0 };
   const lee = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
   let activo = lee('noitra-sonido', '1') === '1';
 
@@ -20,13 +20,13 @@ const Sonido = (() => {
     maestro = gan(activo ? 1 : 0, comp); efectos = gan(VOL.efectos, maestro);
     const n = ctx.sampleRate * 2.6 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y += ((Math.random() * 2 - 1) - y) * .35; d[i] = y * Math.exp(-i / n * 6.5); } }
     sala = ctx.createConvolver(); sala.buffer = ir; sala.connect(gan(.5, efectos));     // eco de piedra
-    gDia = gan(0, maestro); gNoche = gan(0, maestro); gPropia = gan(1, maestro); abrePropia();
+    gDia = gan(0, maestro); gNoche = gan(0, maestro);
     carga('viento-1').then(b => { if (b) bucle(b, gan(VOL.viento, maestro), 20).start(); });
     Promise.all([carga('musica-dia'), carga('musica-noche')]).then(([d, o]) => { if (d && o) { const t = ctx.currentTime + .1; bucle(d, gDia, DURA).start(t); bucle(o, gNoche, DURA).start(t); } mezclaMusica(1.2); });
     for (const g in GRUPOS) if (g !== 'viento') for (let i = 1; i <= GRUPOS[g]; i++) carga(`${g}-${i}`).then(b => { if (b) (B[g] ??= []).push(b); });
     listo = true;
   }
-  function mezclaMusica(s = .8) { if (!ctx) return; const p = propia ? 0 : VOL.musica; lleva(gDia.gain, p * (1 - .45 * noche), s); lleva(gNoche.gain, p * noche * .9, s); }
+  function mezclaMusica(s = .8) { if (!ctx) return; const p = VOL.musica; lleva(gDia.gain, p * (1 - .45 * noche), s); lleva(gNoche.gain, p * noche * .9, s); }
 
   // toca('paso', { v: volumen, t: tono, x, z: posición, eco: 0-1, cada: segundos mínimos entre repeticiones })
   function toca(g, { v = 1, t = 1, x, z, eco = .12, cada = 0, tras = 0 } = {}) {
@@ -44,25 +44,9 @@ const Sonido = (() => {
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = .5 + Math.random() * 1.2; s.connect(gan(.05 + Math.random() * .16, efectos)); s.start();
   }
 
-  // ---- Tu canción: se guarda en IndexedDB de este navegador y no se envía a ningún sitio ----
-  const base = () => new Promise((ok, no) => { const p = indexedDB.open('noitra', 1); p.onupgradeneeded = () => p.result.createObjectStore('musica'); p.onsuccess = () => ok(p.result); p.onerror = no; });
-  const almacen = async (modo, f) => { const b = await base(); return new Promise((ok, no) => { const q = f(b.transaction('musica', modo).objectStore('musica')); q.onsuccess = () => ok(q.result); q.onerror = no; }); };
-  async function ponPropia(buf, nombre) {
-    const b = await ctx.decodeAudioData(buf); quitaFuente(); propia = bucle(b, gPropia); lleva(gPropia.gain, VOL.musica * 1.1, .6); propia.start(); mezclaMusica(.5); $('miCancion').textContent = 'Suena: ' + nombre; $('quitar').hidden = false;
-  }
-  function quitaFuente() { if (propia) { propia.stop(); propia.disconnect(); propia = null; } }
-  async function abrePropia() { try { const g = await almacen('readonly', s => s.get('cancion')); if (g) await ponPropia(await g.archivo.arrayBuffer(), g.nombre); } catch { /* no hay canción guardada */ } }
-  $('archivo').addEventListener('change', async e => {
-    const a = e.target.files[0]; if (!a) return; $('miCancion').textContent = 'Cargando…'; await arranca();
-    try { await ponPropia(await a.arrayBuffer(), a.name); almacen('readwrite', s => s.put({ archivo: a, nombre: a.name }, 'cancion')).catch(() => { $('miCancion').textContent = 'Suena, pero este navegador no deja guardarla'; }); }
-    catch { $('miCancion').textContent = 'No se pudo leer ese archivo de audio'; } e.target.value = '';
-  });
-  $('quitar').addEventListener('click', () => { quitaFuente(); mezclaMusica(.5); $('quitar').hidden = true; $('miCancion').textContent = ''; almacen('readwrite', s => s.delete('cancion')).catch(() => {}); });
-
-  const pinta = () => { $('activar').textContent = activo ? 'Silenciar' : 'Activar sonido'; $('ajustes').classList.toggle('mudo', !activo); $('ajustes').setAttribute('aria-label', activo ? 'Sonido activado: abrir opciones' : 'Sonido silenciado: abrir opciones'); };
-  $('activar').addEventListener('click', () => { activo = !activo; guarda('noitra-sonido', activo ? '1' : '0'); if (ctx) lleva(maestro.gain, activo ? 1 : 0, .05); if (activo) arranca(); pinta(); });
-  const panel = v => { $('panel').hidden = !v; $('ajustes').setAttribute('aria-expanded', v); };
-  $('ajustes').addEventListener('click', () => panel($('panel').hidden)); $('vista').addEventListener('pointerdown', () => panel(false)); addEventListener('keydown', e => { if (e.code === 'Escape') panel(false); }); pinta();
+  const pinta = () => { $('ajustes').classList.toggle('mudo', !activo); $('ajustes').setAttribute('aria-label', activo ? 'Silenciar' : 'Activar sonido'); };
+  $('ajustes').addEventListener('click', () => { activo = !activo; guarda('noitra-sonido', activo ? '1' : '0'); if (ctx) lleva(maestro.gain, activo ? 1 : 0, .05); pinta(); $('vista').focus(); }); pinta();
+  try { indexedDB.deleteDatabase('noitra'); } catch { /* limpia canciones guardadas por versiones anteriores */ }
   for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, arranca, { passive: true });
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
@@ -70,6 +54,6 @@ const Sonido = (() => {
     toca, fondo, ascuas, escucha(x, z, giro) { oyente = { x, z, giro }; },
     noche(v) { if (Math.abs(v - noche) > .02 || (v === 1 && noche !== 1)) { noche = v; mezclaMusica(); } },
     apaga(s) { if (ctx) lleva(maestro.gain, 0, s); },
-    estado: () => ({ ctx: ctx?.state, buffers: Object.values(B).flat().length, tocados: toca.n, propia: !!propia, dia: gDia?.gain.value, noche: gNoche?.gain.value, maestro: maestro?.gain.value, vivos: Object.keys(vivos).join() }),
+    estado: () => ({ ctx: ctx?.state, buffers: Object.values(B).flat().length, tocados: toca.n, dia: gDia?.gain.value, noche: gNoche?.gain.value, maestro: maestro?.gain.value, vivos: Object.keys(vivos).join() }),
   };
 })();
