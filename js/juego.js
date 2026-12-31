@@ -93,13 +93,13 @@ function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre ju
     const t = ((ax - x1) * sz - (az - z1) * sx) / k, u = ((ax - x1) * rz - (az - z1) * rx) / k; if (t > 0 && t < m && u > -.05 && u < 1.05) m = t; }
   return m;
 }
-const C = crearCombate(E, J, () => { soltar(); pal.id = mira.id = null; pal.x = pal.y = 0; $('palanca').hidden = true; });
+const C = crearCombate(E, J);
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function mover(dt) {
   const quieto = C.fase === 'fin' ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
   const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
-  J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * C.m.paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
+  J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
   if (anda) {
     J.dir += difAng(giro + Math.atan2(-x, y), J.dir) * Math.min(1, dt * PESO.giro); J.marcha += dt;
     if (!usado) { usado = true; setTimeout(() => { ayuda.classList.add('fuera'); titulo.classList.add('fuera'); }, 3500); }
@@ -134,8 +134,8 @@ function ambiente(dt) {
 }
 let plano = 0;                                       // al empezar la lucha la cámara se aleja y sube
 function camara(dt) {
-  if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (10 - zoom) * k; if (mira.id === null) inclina += (.5 - inclina) * k; }
-  if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (6 - zoom) * k; inclina += (.42 - inclina) * k; giro += calma ? 0 : dt * .13; }
+  if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (9 - zoom) * k; if (mira.id === null) inclina += (.42 - inclina) * k; }
+  if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (8.5 - zoom) * k; inclina += (.68 - inclina) * k; giro += calma ? 0 : dt * .13; }
   const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035;
   const cx = J.x, cy = J.y + 1.75 + vaiven, cz = J.z, h = Math.cos(inclina), dx = -Math.sin(giro) * h, dz = -Math.cos(giro) * h, lib = muroEntre(cx, cz, cx + dx * (zoom + .5), cz + dz * (zoom + .5));
   const obj = Math.max(1.1, lib < 1 ? lib * (zoom + .5) - .5 : zoom); camD += (obj - camD) * Math.min(1, dt * (obj < camD ? 18 : 4));
@@ -149,7 +149,7 @@ function avanza(dt) { mover(dt); ambiente(dt); C.paso(dt, noche); }
 let antes = performance.now();
 function cuadro(ahora) {
   const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora; const t = ahora / 1000;
-  if (!C.pausa) avanza(dt); C.dibuja(t); uP.dolor.value = C.dolor; camara(C.pausa ? 0 : dt); if (!calma) { uH.uT.value = uC.t.value = t; uP.t.value = Math.floor(t * 14) % 97; }
+  avanza(dt); C.dibuja(t); uP.dolor.value = C.dolor; camara(dt); if (!calma) { uH.uT.value = uC.t.value = t; uP.t.value = Math.floor(t * 14) % 97; }
   R.setRenderTarget(lienzoRT); R.render(E, cam); R.setRenderTarget(null); R.render(post, camP);
 }
 R.setAnimationLoop(cuadro);

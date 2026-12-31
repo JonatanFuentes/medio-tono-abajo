@@ -24,16 +24,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2433b8;color:#fff;col
 #hud{position:fixed;left:0;right:0;top:0;pointer-events:none;text-shadow:0 2px 0 #000a}
 #hud p{display:flex;justify-content:space-between;margin:0;padding:6px 14px 4px;font-variant-numeric:tabular-nums}
 .barra{height:8px;background:#0009}
-.barra i{display:block;height:100%;width:0;background:#a8d8ff}
+.barra i{display:block;height:100%;width:100%}
 .roja{width:min(220px,46vw);margin-left:14px}
 .roja i{background:#c22a22}
-#mejoras{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#04061ab0}
-#mejoras h2{margin:0;font-size:40px;font-weight:400;line-height:1.05}
-#opciones{display:grid;gap:10px;width:min(400px,100%)}
-#opciones button{display:grid;gap:2px;padding:14px 18px;min-height:72px;text-align:left;color:#fff;background:#141a3a;border:2px solid #6f7fc0;font:inherit;cursor:pointer;touch-action:manipulation}
-#opciones button:hover,#opciones button:focus-visible{background:#2a3570;border-color:#fff;outline:0}
-#opciones strong{font-size:23px;font-weight:400;line-height:1.2}
-#opciones span{color:#c4cdf2}
 #velo{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.6s}
 #velo.ver{opacity:1}
 #frase{z-index:1}

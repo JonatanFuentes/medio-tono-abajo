@@ -28,7 +28,7 @@ class Taller {                                       // junta piezas en una mall
       const a = Math.abs(M[i]), b = Math.abs(M[i + 1]), d = Math.abs(M[i + 2]), e = this.e;
       L.p.push(P[i], P[i + 1], P[i + 2]); L.n.push(M[i], M[i + 1], M[i + 2]);
       if (b > a && b > d) L.u.push(P[i] * e, P[i + 2] * e); else if (a > d) L.u.push(P[i + 2] * e, P[i + 1] * e); else L.u.push(P[i] * e, P[i + 1] * e);
-      L.c.push(...(c || color(P[i], P[i + 1], P[i + 2])));
+      L.c.push(...(c || color(P[i], P[i + 1], P[i + 2], i / 3)));
     }
     return this;
   }
