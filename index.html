@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mundo lowpoly</title>
+<meta name="claude:search" content="Mundo 3D lowpoly para explorar caminando, con estética de videojuego retro de los 90: cielos saturados, grano y baja resolución. Se recorre un sendero circular con siete lugares: casa de piedra, trigal, valle, capilla violeta, bosque rojo, castillo en la bruma y cabaña alpina. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="vista" tabindex="0" aria-label="Mundo 3D. Camina con WASD o las flechas."></canvas>
+<h1 id="lugar" aria-live="polite"></h1>
+<p id="ayuda">Preparando el mundo…</p>
+<div id="palanca" hidden><i></i></div>
+<button id="saltar" type="button" hidden>Saltar</button>
+<script src="lib/three.min.js"></script>
+<script src="js/zonas.js"></script>
+<script src="js/texturas.js"></script>
+<script src="js/terreno.js"></script>
+<script src="js/objetos.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>
