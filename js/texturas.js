@@ -52,6 +52,9 @@ const TEX = {
   madera: textura(64, (u, v) => { const f = v * 8 % 1; return (.35 + .65 * Math.sin(Math.PI * f)) * (.7 + .5 * ruido(u * 8, v * 64, 64)); }),
   tejas: textura(64, (u, v) => { const j = Math.floor(v * 8), f = v * 8 % 1, i = (u * 8 + (j % 2) * .5) % 1;
     return (f < .15 || i < .1 ? .4 : .75 + .35 * f) * (.7 + .5 * ruido(u * 32, v * 32, 32)); }),
+  metal: textura(64, (u, v) => {                     // plata mate con manchas de óxido y arañazos
+    const n = ruido(u * 6, v * 6, 6) * .6 + ruido(u * 16, v * 16, 16) * .4, o = suave(.52, .68, n), raya = ruido(u * 64, v * 6, 64) > .9 ? .16 : 0, g = .72 + .3 * ruido(u * 32, v * 32, 32) + raya;
+    return [mezcla(g, .5 * g + .08, o), mezcla(g, .27 * g + .03, o), mezcla(g * 1.03, .15 * g, o)]; }),
   hojas: textura(64, (u, v) => .45 + .9 * ruido(u * 32, v * 32, 32) * (.4 + ruido(u * 8, v * 8, 8))),
 };
 TEX.briznas = (() => {

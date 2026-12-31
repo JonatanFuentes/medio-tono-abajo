@@ -1,0 +1,107 @@
+'use strict';
+// El caballero: armadura gastada, capa negra simulada y una espada demasiado grande que arrastra por el suelo.
+function crearCaballero(escena) {
+  const plata = '#d3d7de', gris = '#8d9096', cuero = '#3a2a22', malla = '#3c3d44', negro = '#08080b';
+  const G = new THREE.Group(), torso = new THREE.Group(); escena.add(G); G.add(torso); torso.position.y = .92;
+  const pieza = (padre, x, y, z, f) => { const T = new Taller(1.1); f(T); const g = T.grupo(); g.position.set(x, y, z); padre.add(g); return g; };
+  const cil = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
+  const abollar = (g, k, s) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = 1 + (ruido(p.getX(i) * 7 + s, p.getY(i) * 7 + p.getZ(i) * 5 + s) - .5) * k; p.setXYZ(i, p.getX(i) * q, p.getY(i), p.getZ(i) * q); } return g; };
+
+  pieza(torso, 0, 0, 0, T => {
+    T.pon('liso', cil(.2, .23, .3), malla, 0, .08, 0);
+    T.pon('metal', abollar(cil(.33, .22, .42, 8), .3, 3).scale(1, 1, .78), plata, 0, .37, 0); T.pon('metal', cil(.17, .32, .13, 8).scale(1, 1, .8), gris, 0, .64, 0);
+    T.pon('liso', cil(.245, .245, .08, 8), cuero, 0, .13, 0);
+    [[0, .3], [.9, .26], [-.9, .16], [2.2, .28], [-2.2, .24], [3.14, .27]].forEach(([a, h]) => T.caja('metal', .2, h, .035, a === -.9 ? gris : plata, Math.sin(a) * .25, .1 - h, Math.cos(a) * .22, a, -.2)); // faldar con una lámina partida
+    T.pon('metal', new THREE.SphereGeometry(.21, 6, 3, 0, PI2, 0, 1.75).scale(1.15, .9, 1), plata, .41, .52, 0, 0, 0, -.25); T.pon('metal', cil(.2, .24, .1, 6), gris, .45, .45, 0, 0, 0, -.35); // hombrera entera
+    T.pon('metal', new THREE.SphereGeometry(.17, 5, 2, .6, 4.2, 0, 1.5), gris, -.38, .53, 0, 0, 0, .3);   // hombrera rota
+    T.caja('liso', .09, .02, .02, negro, .1, .42, .25, 0, 0, .7); T.caja('liso', .16, .02, .02, negro, .06, .36, .25, 0, 0, .9);  // tajo en el peto
+  });
+  const cabeza = pieza(torso, 0, .7, .02, T => {
+    T.pon('metal', abollar(cil(.165, .185, .3, 8), .22, 9), plata, 0, .15, 0); T.pon('metal', new THREE.ConeGeometry(.17, .15, 8), gris, 0, .37, -.01);
+    T.caja('liso', .25, .035, .06, negro, 0, .17, .145); T.caja('metal', .035, .3, .05, gris, 0, .01, .165);
+    for (const [x, y] of [[.06, .07], [.1, .05], [.06, .02], [-.07, .06]]) T.caja('liso', .02, .02, .04, negro, x, y, .155);
+    T.caja('metal', .03, .1, .22, gris, .01, .38, -.03, 0, .15);                   // resto de una cresta partida
+  });
+  const brazo = (x, roto) => pieza(torso, x, .5, 0, T => {
+    T.pon('liso', cil(.075, .07, .32, 6), malla, 0, -.16, 0); if (!roto) T.pon('metal', cil(.095, .085, .2, 6), plata, 0, -.16, 0);
+    T.pon('metal', cil(.1, .09, .1, 6), gris, 0, -.33, 0); T.pon('metal', cil(.095, .07, .24, 6), plata, 0, -.47, 0); T.caja('metal', .12, .13, .14, gris, 0, -.7, .01);
+  });
+  const izq = brazo(.42), der = brazo(-.42, true);
+  const pierna = (x, roto) => {
+    const m = pieza(G, x, .92, 0, T => { T.pon('liso', cil(.09, .08, .42, 6), malla, 0, -.2, 0); T.pon('metal', cil(.125, .095, .32, 6), plata, 0, -.2, .01); });
+    m.r = pieza(m, 0, -.42, 0, T => { T.pon('metal', cil(.1, .1, .12, 6), gris, 0, 0, .02); T.pon(roto ? 'liso' : 'metal', cil(.09, .07, .36, 6), roto ? malla : plata, 0, -.21, 0); if (roto) T.caja('metal', .13, .2, .05, plata, 0, -.3, .07, 0, 0, .1);
+      T.caja('metal', .14, .1, .29, gris, 0, -.5, .05); });
+    return m;
+  };
+  const pi = pierna(.14), pd = pierna(-.14, true);
+
+  // Espada: +z va de la mano a la punta. Losa de hierro mellada, de un solo filo y con la punta truncada
+  const LARGO = 2.3, espada = new THREE.Group(), hoja = (() => {
+    const T = new Taller(.9), s = new THREE.Shape([[-.13, .3], [.15, .3], [.17, .9], [.12, .97], [.175, 1.05], [.19, 1.6], [.15, 1.66], [.2, 1.75], [.19, 2.02], [.02, 2.34], [-.06, 2.24], [-.15, 2.2], [-.155, 1.3], [-.12, 1.24], [-.15, 1.17]].map(p => new THREE.Vector2(...p)));
+    const g = new THREE.ExtrudeGeometry(s, { depth: .06, bevelEnabled: true, bevelThickness: .012, bevelSize: .02, bevelSegments: 1 }).translate(0, 0, -.03);
+    T.pon('metal', g, x => x > .13 ? [.5, .52, .57] : [.23, .235, .27], 0, 0, 0, 0, Math.PI / 2);
+    T.caja('liso', .035, .1, 1.35, '#17171c', 0, -.05, 1.05);                      // acanaladura
+    T.caja('metal', .4, .09, .09, '#6b6660', .03, -.045, .26, .12); T.pon('liso', cil(.032, .036, .58, 6), cuero, 0, 0, -.02, 0, Math.PI / 2);
+    for (let i = 0; i < 4; i++) T.pon('liso', cil(.041, .041, .03, 6), '#6a5a48', 0, 0, -.2 + i * .11, 0, Math.PI / 2); T.pon('metal', cil(.06, .05, .09, 5), '#6b6660', 0, 0, -.34, 0, Math.PI / 2);
+    return T.grupo();
+  })();
+  hoja.rotation.z = .3; espada.add(hoja); escena.add(espada);
+
+  // Capa: tela de verlet de pocos polígonos, sujeta a los hombros
+  const CO = 7, FI = 9, n = CO * FI, pos = new Float32Array(n * 3), ant = new Float32Array(n * 3), LAR = 1.38, uniones = [], ix = [], id = (f, c) => f * CO + c;
+  const ancho = f => mezcla(.62, 1.12, f / (FI - 1)), largoFila = LAR / (FI - 1), v = new THREE.Vector3(), az = azar(14);
+  for (let f = 0; f < FI; f++) for (let c = 0; c < CO; c++) {
+    if (c < CO - 1) uniones.push([id(f, c), id(f, c + 1), ancho(f) / (CO - 1)]); if (f) uniones.push([id(f - 1, c), id(f, c), largoFila]);
+    if (f && c) uniones.push([id(f - 1, c - 1), id(f, c), Math.hypot(largoFila, ancho(f) / (CO - 1))]); if (f && c < CO - 1) uniones.push([id(f - 1, c + 1), id(f, c), Math.hypot(largoFila, ancho(f) / (CO - 1))]);
+    if (f < FI - 1 && c < CO - 1) { const a = id(f, c), b = a + 1, d = a + CO, e = d + 1, bajo = f === FI - 2; if (!(bajo && az() < .45)) ix.push(a, d, b); if (!(bajo && az() < .5) && !(f === 5 && c === 4)) ix.push(b, d, e); } // bajo y centro desgarrados
+  }
+  const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); gc.setIndex(ix); gc.computeVertexNormals();
+  const capa = new THREE.Mesh(gc, new THREE.MeshLambertMaterial({ color: '#24212c', flatShading: true, side: THREE.DoubleSide })); capa.castShadow = true; capa.frustumCulled = false; escena.add(capa);
+  const anclar = c => { const t = c / (CO - 1) * 2 - 1; return torso.localToWorld(v.set(t * .33, .62 - Math.abs(t) * .05, -.2 + Math.abs(t) * .06)); };
+  let lista = false, resto = 0; const punta = new THREE.Vector3(), mano = new THREE.Vector3(), huella = new THREE.Vector2(1e4, 0);
+
+  function tela(J, t, andar) {
+    const h = 1 / 60, s = Math.sin(J.dir), c = Math.cos(J.dir), racha = .55 + .45 * Math.sin(t * .7) + .3 * Math.sin(t * 2.3);
+    for (let i = CO; i < n; i++) {
+      const k = i * 3, f = Math.floor(i / CO) / (FI - 1), onda = Math.sin(t * 3.1 + f * 4 + (i % CO) * .7);
+      const wx = (1.5 + onda * 1.3) * racha * f, wz = (.9 + Math.sin(t * 2.2 + i) * 1.4) * racha * f, wa = -(.8 + onda * .8) * f;   // viento del mundo y soplo hacia atrás
+      const ac = [wx + s * wa, -9.8, wz + c * wa];
+      for (let e = 0; e < 3; e++) { const q = pos[k + e]; pos[k + e] = q + (q - ant[k + e]) * .965 + ac[e] * h * h; ant[k + e] = q; }
+    }
+    for (let v2 = 0; v2 < 6; v2++) {
+      for (let a = 0; a < CO; a++) { anclar(a); pos[a * 3] = v.x; pos[a * 3 + 1] = v.y; pos[a * 3 + 2] = v.z; }
+      for (const [a, b, d] of uniones) {
+        const A = a * 3, B = b * 3, x = pos[B] - pos[A], y = pos[B + 1] - pos[A + 1], z = pos[B + 2] - pos[A + 2], l = Math.hypot(x, y, z) || 1e-4, fa = a < CO ? 0 : b < CO ? 1 : .5, fb = b < CO ? 0 : 1 - fa, m = (l - d) / l;
+        pos[A] += x * m * fa; pos[A + 1] += y * m * fa; pos[A + 2] += z * m * fa; pos[B] -= x * m * fb; pos[B + 1] -= y * m * fb; pos[B + 2] -= z * m * fb;
+      }
+      for (let i = CO; i < n; i++) {                 // no atraviesa el cuerpo ni el suelo
+        const k = i * 3, x = pos[k] - J.x, z = pos[k + 2] - J.z, y = pos[k + 1] - J.y, atras = x * s + z * c, lim = y > .85 ? -.25 + (y - .92) * Math.sin(torso.rotation.x) : -.25 - .16 * andar;
+        if (atras > lim) { pos[k] += s * (lim - atras); pos[k + 2] += c * (lim - atras); }
+        const g = suelo(pos[k], pos[k + 2]) + .05; if (pos[k + 1] < g) pos[k + 1] = g;
+      }
+    }
+  }
+  function animar(J, dt, t) {
+    const andar = Math.min(1, J.vel / 1.6), a = Math.sin(J.paso), b = Math.cos(J.paso), aire = J.y > suelo(J.x, J.z) + .08, resp = Math.sin(t * 1.7) * (1 - andar);
+    G.position.set(J.x, J.y - .035 - .03 * andar + Math.abs(b) * .05 * andar, J.z); G.rotation.y = J.dir;
+    pi.rotation.x = a * .46 * andar - .05; pd.rotation.x = -a * .46 * andar - .05;   // la rodilla se dobla al adelantar la pierna
+    pi.r.rotation.x = .1 + Math.max(0, -b) * .8 * andar + (aire ? .5 : 0); pd.r.rotation.x = .1 + Math.max(0, b) * .8 * andar + (aire ? .5 : 0);
+    torso.rotation.set(.1 + .2 * andar + a * a * .09 * andar + resp * .015, -.14 - a * .1 * andar, -.07 + a * .05 * andar);
+    cabeza.rotation.set(.06 - .1 * andar + resp * .03, .08, .03 - a * .04 * andar);
+    izq.rotation.set(-.16 + a * -.38 * andar, 0, .17 + resp * .02); der.rotation.set(.3 + .22 * andar + a * a * .12 * andar, 0, -.34);
+    G.updateMatrixWorld(true); der.localToWorld(mano.set(0, -.72, .02));
+
+    // la punta va a remolque de la mano, como un carro, y siempre toca el suelo
+    const atras = J.dir + Math.PI; if (!lista) punta.set(mano.x + Math.sin(atras) * 2, 0, mano.z + Math.cos(atras) * 2);
+    let ang = Math.atan2(punta.x - mano.x, punta.z - mano.z), d = Math.atan2(Math.sin(ang - atras), Math.cos(ang - atras)); ang = atras + Math.max(-.55, Math.min(1.15, d));
+    let hz = LARGO * .94; for (let i = 0; i < 3; i++) { punta.x = mano.x + Math.sin(ang) * hz; punta.z = mano.z + Math.cos(ang) * hz; punta.y = suelo(punta.x, punta.z) + .06; const y = Math.min(LARGO * .8, Math.abs(punta.y - mano.y)); hz = Math.sqrt(LARGO * LARGO - y * y); }
+    espada.position.copy(mano); espada.lookAt(punta); hoja.rotation.z = .3 + a * .05 * andar;
+    if (Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
+
+    if (!lista) { for (let f = 0; f < FI; f++) for (let c = 0; c < CO; c++) { anclar(c); const k = id(f, c) * 3; pos[k] = ant[k] = v.x - Math.sin(J.dir) * f * .03; pos[k + 1] = ant[k + 1] = v.y - f * largoFila; pos[k + 2] = ant[k + 2] = v.z - Math.cos(J.dir) * f * .03; } lista = true; }
+    resto = Math.min(.05, resto + dt); while (resto >= 1 / 60) { tela(J, t, andar); resto -= 1 / 60; }
+    for (let c = 0; c < CO; c++) { anclar(c); pos[c * 3] = v.x; pos[c * 3 + 1] = v.y; pos[c * 3 + 2] = v.z; }
+    gc.attributes.position.needsUpdate = true;
+  }
+  return { animar, espada, capa: pos };
+}

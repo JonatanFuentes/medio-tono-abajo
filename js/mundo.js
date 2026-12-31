@@ -1,0 +1,22 @@
+'use strict';
+// Ajustes del mundo. Casi todo lo que apetece cambiar está aquí.
+const TRIGAL = {
+  suelo: '#c58a26', suelo2: '#dba23a', camino: '#5d5a44', roca: '#b99a55', flor: '#ffd36a',
+  hierba: 1.2,        // altura del trigo (m)
+  colina: 5,          // elevación del castillo
+  muro: 13,           // altura de las lomas del horizonte
+  curva: 5,           // cuánto serpentea el sendero
+};
+const HISTORIA = {
+  segundos: 25,       // segundos caminando hasta que aparece la frase
+  frase: '¿Desde cuándo mi espada es tan pesada?',
+  anochecer: 16,      // segundos que tarda en hacerse de noche
+};
+const PESO = { paso: 2.3, esfuerzo: 3.3, arranque: 2.6, giro: 3 };   // velocidad normal, con Mayús, aceleración y giro
+
+// cielo: [arriba, horizonte]  nube: [luz, sombra]  luz: [astro, ambiente, fuerza astro, fuerza ambiente]  niebla: [inicio, fin]
+const MOMENTOS = [
+  { cielo: ['#27408f', '#7a8cf0'], nube: ['#b9a6dc', '#7f86cc'], nubes: .40, niebla: [110, 440], luz: ['#ffe9b8', '#a8a6d8', .85, .5], flor: '#ffd36a' },   // día
+  { cielo: ['#33225e', '#f0733a'], nube: ['#ff9a62', '#6a3560'], nubes: .46, niebla: [70, 380], luz: ['#ff8a4a', '#9a6a90', .3, .48], flor: '#ff9a4a' },     // ocaso
+  { cielo: ['#04061a', '#1c2a5c'], nube: ['#33407a', '#0c1230'], nubes: .40, niebla: [40, 330], luz: ['#a9c0ff', '#4c5ca8', .75, .46], flor: '#5a6696' },    // noche
+];

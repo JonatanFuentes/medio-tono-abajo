@@ -1,20 +1,15 @@
-# Mundo lowpoly
+# Noitra
 
-Un mundo 3D para pasear, con aire de videojuego de los 90. Siete lugares unidos por un sendero circular.
+Un paseo 3D lowpoly con aire de videojuego de los 90. Un caballero de armadura oxidada arrastra una espada demasiado grande por un trigal, hacia un castillo.
 HTML, CSS y JavaScript con [three.js](https://threejs.org) incluido en `lib/`. Sin compilación: abre `index.html`.
 
-**Controles:** WASD o flechas para caminar, arrastrar para mirar, rueda para acercar, Mayús para correr, Espacio para saltar. En móvil: mitad izquierda para caminar, mitad derecha para mirar.
-
-**Ir directo a un lugar:** `index.html#casa`, `#trigal`, `#valle`, `#capilla`, `#rojo`, `#castillo`, `#cabana`.
-
-## Publicar en GitHub Pages
-
-Sube estos archivos a la raíz de un repositorio y activa *Settings → Pages → Deploy from a branch → main / (root)*.
+**Controles:** WASD o flechas para caminar, arrastrar para mirar, rueda para acercar, Mayús para esforzarse más, Espacio para saltar (apenas). En móvil: mitad izquierda para caminar, mitad derecha para mirar.
 
 ## Dónde cambiar cosas
 
-- `js/zonas.js`: colores, cielo, niebla, hierba y montañas de cada lugar
-- `js/objetos.js`: edificios, árboles, rocas y personaje
+- `js/mundo.js`: la frase, los segundos hasta que aparece, cuánto tarda en anochecer, el peso al andar y los colores
+- `js/caballero.js`: armadura, capa y espada
+- `js/objetos.js`: castillo, árboles y rocas
 - `js/juego.js`: controles, cámara y filtro retro (`LADO` es la resolución)
 
 Estética inspirada en los paisajes low-poly de Glacey (@5lacier). Todas las texturas se generan por código.
