@@ -81,7 +81,7 @@ lienzo.addEventListener('pointerup', fin); lienzo.addEventListener('pointercance
 lienzo.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(14, Math.max(3, zoom * (1 + e.deltaY * .001))); }, { passive: false });
 $('rodar').addEventListener('pointerdown', e => { e.preventDefault(); intenta = true; });
 if (tactil) { document.body.classList.add('tactil'); $('rodar').hidden = false; }
-ayuda.textContent = tactil ? 'Desliza a la izquierda para caminar, a la derecha para mirar' : 'WASD o flechas para caminar · arrastra para mirar · Mayús corre · Espacio intenta rodar';
+ayuda.textContent = tactil ? 'Desliza a la izquierda para caminar, a la derecha para mirar' : 'WASD o flechas para caminar · arrastra para mirar · Espacio intenta rodar';
 
 // ---------- Jugador ----------
 const J = { x: 0, z: 0, y: 0, dir: 0, vel: 0, paso: 0, marcha: 0, rueda: 0 };   // marcha: segundos caminados
@@ -110,10 +110,10 @@ function intentarRodar(dt) {
 }
 function mover(dt) {
   const impulso = intentarRodar(dt);
-  const quieto = C.fase === 'fin' || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
+  const quieto = C.fase === 'fin' || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
   const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
-  J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
+  J.vel += ((anda ? Math.min(1, l) * PESO.paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
   if (anda) {
     J.dir += difAng(giro + Math.atan2(-x, y), J.dir) * Math.min(1, dt * PESO.giro); J.marcha += dt;
     if (!usado) { usado = true; setTimeout(() => { ayuda.classList.add('fuera'); titulo.classList.add('fuera'); }, 3500); }
