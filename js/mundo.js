@@ -10,6 +10,7 @@ const TRIGAL = {
 const HISTORIA = {
   segundos: 25,       // segundos caminando hasta que aparece la frase
   frase: '¿Desde cuándo mi espada es tan pesada?',
+  final: 'Ya nada tiene sentido',   // al llegar la oleada 3
   anochecer: 16,      // segundos que tarda en hacerse de noche
 };
 const PESO = { paso: 2.3, esfuerzo: 3.3, arranque: 2.6, giro: 3 };   // velocidad normal, con Mayús, aceleración y giro
@@ -18,5 +19,5 @@ const PESO = { paso: 2.3, esfuerzo: 3.3, arranque: 2.6, giro: 3 };   // velocida
 const MOMENTOS = [
   { cielo: ['#27408f', '#7a8cf0'], nube: ['#b9a6dc', '#7f86cc'], nubes: .40, niebla: [110, 440], luz: ['#ffe9b8', '#a8a6d8', .85, .5], flor: '#ffd36a' },   // día
   { cielo: ['#33225e', '#f0733a'], nube: ['#ff9a62', '#6a3560'], nubes: .46, niebla: [70, 380], luz: ['#ff8a4a', '#9a6a90', .3, .48], flor: '#ff9a4a' },     // ocaso
-  { cielo: ['#04061a', '#1c2a5c'], nube: ['#33407a', '#0c1230'], nubes: .40, niebla: [40, 330], luz: ['#a9c0ff', '#4c5ca8', .75, .46], flor: '#5a6696' },    // noche
+  { cielo: ['#04061a', '#1c2a5c'], nube: ['#33407a', '#0c1230'], nubes: .40, niebla: [40, 330], luz: ['#a9c0ff', '#5a68b4', .85, .58], flor: '#454c66' },    // noche
 ];

@@ -1,6 +1,15 @@
 'use strict';
 // Árboles, rocas, edificios y personaje. Cada muro o tronco añade un colisionador (segmento con grosor).
 const CHOQUES = [];
+// Saca a un personaje de muros, troncos y rocas
+function empujar(o, radio) {
+  for (let v = 0; v < 2; v++) for (const [ax, az, bx, bz, r] of CHOQUES) {
+    if (Math.abs(ax - o.x) > 16 || Math.abs(az - o.z) > 16) continue;
+    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.min(1, Math.max(0, ((o.x - ax) * dx + (o.z - az) * dz) / l)) : 0;
+    const ex = o.x - ax - dx * t, ez = o.z - az - dz * t, d = Math.hypot(ex, ez) || .001, m = r + radio; if (d < m) { o.x += ex / d * (m - d); o.z += ez / d * (m - d); }
+  }
+  const r = Math.hypot(o.x, o.z); if (r > BORDE) { o.x *= BORDE / r; o.z *= BORDE / r; }
+}
 const lamb = (map, extra) => new THREE.MeshLambertMaterial({ map, vertexColors: true, ...extra });
 const MAT = {
   piedra: lamb(TEX.muro, { side: THREE.DoubleSide }), madera: lamb(TEX.madera, { side: THREE.DoubleSide }), teja: lamb(TEX.tejas, { side: THREE.DoubleSide }),

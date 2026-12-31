@@ -39,10 +39,10 @@ const K = crearCaballero(E);
 
 // Paso final: grano, sangrado de color y pocos tonos, como una cinta vieja
 const lienzoRT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-const uP = { img: { value: lienzoRT.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 } };
+const uP = { img: { value: lienzoRT.texture }, res: { value: new THREE.Vector2() }, t: { value: 0 }, dolor: { value: 0 } };
 const post = new THREE.Scene(), camP = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uP, depthTest: false, vertexShader: 'void main(){ gl_Position = vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D img; uniform vec2 res; uniform float t;
+  fragmentShader: `uniform sampler2D img; uniform vec2 res; uniform float t, dolor;
     float h(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     void main(){ vec2 f = gl_FragCoord.xy, u = f / res, px = 1. / res;
       vec3 c = texture2D(img, u).rgb, i = texture2D(img, u - vec2(1.6 * px.x, 0.)).rgb, d = texture2D(img, u + vec2(1.6 * px.x, 0.)).rgb;
@@ -51,6 +51,7 @@ post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial(
       vec3 g = vec3(h(vec3(q, t)), h(vec3(q, t + 17.)), h(vec3(q, t + 41.))) - .5; float g1 = h(vec3(floor(f), t + 5.)) - .5;
       float l = dot(c, L); c = mix(vec3(l), c, 1.14); c += (g * .085 + g1 * .06) * (.55 + l);
       c *= 1. - .3 * dot(u - .5, u - .5) * 1.6;
+      c = mix(c, vec3(.75, .04, .02) * (.4 + l), dolor * smoothstep(.12, .75, length(u - .5)));
       gl_FragColor = vec4(floor(clamp(c, 0., 1.) * 40. + .5) / 40., 1.); }` })));
 
 function medir() {
@@ -63,7 +64,7 @@ addEventListener('resize', medir); medir();
 // ---------- Controles ----------
 const T = {}, FL = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' }, pal = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, mira = { id: null, x: 0, y: 0, libre: 0 };
 let giro = 0, inclina = .2, zoom = 6.6, salta = false, usado = false;
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = FL[e.code] || e.code; T[k] = true; if (k === 'Space') salta = true; if (FL[e.code] || k === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = FL[e.code] || e.code; T[k] = true; if (k === 'Space') salta = true; if ((FL[e.code] || k === 'Space') && e.target.tagName !== 'BUTTON') e.preventDefault(); });
 addEventListener('keyup', e => T[FL[e.code] || e.code] = false);
 const soltar = () => { for (const k in T) T[k] = false; }; addEventListener('blur', soltar);
 lienzo.addEventListener('pointerdown', e => {
@@ -86,35 +87,28 @@ ayuda.textContent = tactil ? 'Desliza a la izquierda para caminar, a la derecha 
 const J = { x: 0, z: 0, y: 0, vy: 0, dir: 0, vel: 0, paso: 0, marcha: 0 };   // marcha: segundos caminados
 let camD = zoom; J.x = 112; J.z = curvaSendero(J.x); J.y = suelo(J.x, J.z); J.dir = giro = Math.PI / 2; inclina = .2;
 
-function chocar() {
-  for (let v = 0; v < 2; v++) for (const [ax, az, bx, bz, r] of CHOQUES) {
-    if (Math.abs(ax - J.x) > 30 || Math.abs(az - J.z) > 30) continue;
-    const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz, t = l ? Math.min(1, Math.max(0, ((J.x - ax) * dx + (J.z - az) * dz) / l)) : 0;
-    const ex = J.x - ax - dx * t, ez = J.z - az - dz * t, d = Math.hypot(ex, ez) || .001, m = r + .32; if (d < m) { J.x += ex / d * (m - d); J.z += ez / d * (m - d); }
-  }
-  const r = Math.hypot(J.x, J.z), q = Math.min(BORDE, r); if (r !== q) { J.x *= q / r; J.z *= q / r; }
-}
 function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre jugador y cámara
   let m = 1; for (const [ax, az, bx, bz, , w] of CHOQUES) { if (!w) continue;
     const rx = x2 - x1, rz = z2 - z1, sx = bx - ax, sz = bz - az, k = rx * sz - rz * sx; if (Math.abs(k) < 1e-6) continue;
     const t = ((ax - x1) * sz - (az - z1) * sx) / k, u = ((ax - x1) * rz - (az - z1) * rx) / k; if (t > 0 && t < m && u > -.05 && u < 1.05) m = t; }
   return m;
 }
+const C = crearCombate(E, J, () => { soltar(); pal.id = mira.id = null; pal.x = pal.y = 0; $('palanca').hidden = true; });
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function mover(dt) {
-  const x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y), anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
+  const quieto = C.fase === 'fin' ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
   const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
-  J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
+  J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * C.m.paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
   if (anda) {
     J.dir += difAng(giro + Math.atan2(-x, y), J.dir) * Math.min(1, dt * PESO.giro); J.marcha += dt;
     if (!usado) { usado = true; setTimeout(() => { ayuda.classList.add('fuera'); titulo.classList.add('fuera'); }, 3500); }
-    if (mira.id === null && mira.libre <= 0) giro += Math.sin(difAng(J.dir, giro)) * dt * .8 * Math.min(1, l);
+    if (mira.id === null && mira.libre <= 0) giro += Math.sin(difAng(J.dir, giro)) * dt * (C.fase === 'calma' ? .8 : .45) * Math.min(1, l);
   }
   if (mira.id === null) mira.libre -= dt;
-  const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * J.vel * dt; J.z += Math.cos(J.dir) * J.vel * dt; chocar();
+  const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * J.vel * dt; J.z += Math.cos(J.dir) * J.vel * dt; empujar(J, .32);
   const s = suelo(J.x, J.z), enSuelo = J.y <= s + .02 || (J.vy <= 0 && J.y < s + .35);
-  if (enSuelo) { J.y = s; J.vy = 0; if (salta) J.vy = 3.3; } salta = false;      // con ese hierro apenas despega
+  if (enSuelo) { J.y = s; J.vy = 0; if (salta && quieto) J.vy = 3.3; } salta = false;      // con ese hierro apenas despega
   if (J.vy || !enSuelo) { J.vy -= 17 * dt; J.y = Math.max(s, J.y + J.vy * dt); }
   J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * 4.1;
   K.animar(J, dt, calma ? 0 : performance.now() / 1000);
@@ -125,7 +119,7 @@ const C3 = h => new THREE.Color(h), MOM = MOMENTOS.map(m => ({ ...m, c: [...m.ci
 let noche = 0, dicho = false;
 function ambiente(dt) {
   if (J.marcha >= HISTORIA.segundos) {
-    if (!dicho) { dicho = true; frase.textContent = HISTORIA.frase; frase.classList.add('ver'); setTimeout(() => frase.classList.remove('ver'), 9000); }
+    if (!dicho) { dicho = true; frase.textContent = HISTORIA.frase; frase.classList.add('ver'); setTimeout(() => { if (C.fase === 'calma') frase.classList.remove('ver'); }, 8500); }
     noche = Math.min(1, noche + dt / HISTORIA.anochecer);
   }
   const p = noche * 2, i = Math.min(1, Math.floor(p)), t = suave(0, 1, p - i), A = MOM[i], B = MOM[i + 1], m = (a, b) => mezcla(a, b, t);
@@ -133,12 +127,15 @@ function ambiente(dt) {
   uC.k.value = m(A.nubes, B.nubes); uC.noche.value = suave(.55, 1, noche);
   E.fog.color.copy(uC.hor.value); E.fog.near = m(A.niebla[0], B.niebla[0]); E.fog.far = m(A.niebla[1], B.niebla[1]);
   // el sol baja y se apaga; después sale la luna sobre el castillo
-  const relevo = suave(0, .06, Math.abs(noche - .5)), dia = noche < .5, g = dia ? Math.PI + .95 - noche * .5 : -.75, alto = dia ? mezcla(62, 24, suave(0, .5, noche)) : mezcla(26, 52, suave(.5, 1, noche));
+  const relevo = suave(0, .06, Math.abs(noche - .5)), dia = noche < .5, g = dia ? Math.PI + .95 - noche * .5 : -1.75, alto = dia ? mezcla(62, 24, suave(0, .5, noche)) : mezcla(26, 52, suave(.5, 1, noche));
   sol.intensity = Math.PI * m(A.luz[2], B.luz[2]) * relevo; amb.intensity = Math.PI * m(A.luz[3], B.luz[3]);
   const q = 92 / 1024, sx = Math.round(J.x / q) * q, sz = Math.round(J.z / q) * q;
   sol.target.position.set(sx, J.y, sz); sol.position.set(sx + Math.cos(g) * 70, J.y + alto, sz + Math.sin(g) * 70);
 }
+let plano = 0;                                       // al empezar la lucha la cámara se aleja y sube
 function camara(dt) {
+  if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (10 - zoom) * k; if (mira.id === null) inclina += (.5 - inclina) * k; }
+  if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (6 - zoom) * k; inclina += (.42 - inclina) * k; giro += calma ? 0 : dt * .13; }
   const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035;
   const cx = J.x, cy = J.y + 1.75 + vaiven, cz = J.z, h = Math.cos(inclina), dx = -Math.sin(giro) * h, dz = -Math.cos(giro) * h, lib = muroEntre(cx, cz, cx + dx * (zoom + .5), cz + dz * (zoom + .5));
   const obj = Math.max(1.1, lib < 1 ? lib * (zoom + .5) - .5 : zoom); camD += (obj - camD) * Math.min(1, dt * (obj < camD ? 18 : 4));
@@ -148,12 +145,13 @@ function camara(dt) {
   uH.uC.value.set(cx - dx / h * 26, cz - dz / h * 26); uH.uJ.value.set(J.x, J.y, J.z);
 }
 
+function avanza(dt) { mover(dt); ambiente(dt); C.paso(dt, noche); }
 let antes = performance.now();
 function cuadro(ahora) {
   const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora; const t = ahora / 1000;
-  mover(dt); ambiente(dt); camara(dt); if (!calma) { uH.uT.value = uC.t.value = t; uP.t.value = Math.floor(t * 14) % 97; }
+  if (!C.pausa) avanza(dt); C.dibuja(t); uP.dolor.value = C.dolor; camara(C.pausa ? 0 : dt); if (!calma) { uH.uT.value = uC.t.value = t; uP.t.value = Math.floor(t * 14) % 97; }
   R.setRenderTarget(lienzoRT); R.render(E, cam); R.setRenderTarget(null); R.render(post, camP);
 }
 R.setAnimationLoop(cuadro);
-window.MUNDO3D = { J, R, noche: v => { noche = v; } };                      // para trastear desde la consola
+window.MUNDO3D = { J, R, C, T, avanza, noche: v => { noche = v; } };                      // para trastear desde la consola
 }

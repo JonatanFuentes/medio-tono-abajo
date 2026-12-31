@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2433b8;color:#fff;col
   pointer-events:none;transition:opacity 1.2s;text-shadow:0 2px 0 #0009,0 0 14px #000a}
 #titulo{top:6%;font-size:clamp(64px,15vw,132px);font-weight:400;line-height:1.05}
 #titulo.fuera{opacity:0}
-#frase{top:7%;font-size:clamp(26px,5vw,42px);line-height:1.2;text-wrap:balance;opacity:0;transition-duration:2.4s}
+#frase{top:max(7%,72px);font-size:clamp(26px,5vw,42px);line-height:1.2;text-wrap:balance;opacity:0;transition-duration:2.4s}
 #frase.ver{opacity:1}
 #ayuda{bottom:max(28px,env(safe-area-inset-bottom))}
 #ayuda.fuera{opacity:0}
@@ -21,3 +21,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2433b8;color:#fff;col
   border:2px solid #fff8;background:#0005;color:#fff;font:inherit;touch-action:none}
 #saltar:active{background:#fff5}
 [hidden]{display:none!important}
+#hud{position:fixed;left:0;right:0;top:0;pointer-events:none;text-shadow:0 2px 0 #000a}
+#hud p{display:flex;justify-content:space-between;margin:0;padding:6px 14px 4px;font-variant-numeric:tabular-nums}
+.barra{height:8px;background:#0009}
+.barra i{display:block;height:100%;width:0;background:#a8d8ff}
+.roja{width:min(220px,46vw);margin-left:14px}
+.roja i{background:#c22a22}
+#mejoras{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#04061ab0}
+#mejoras h2{margin:0;font-size:40px;font-weight:400;line-height:1.05}
+#opciones{display:grid;gap:10px;width:min(400px,100%)}
+#opciones button{display:grid;gap:2px;padding:14px 18px;min-height:72px;text-align:left;color:#fff;background:#141a3a;border:2px solid #6f7fc0;font:inherit;cursor:pointer;touch-action:manipulation}
+#opciones button:hover,#opciones button:focus-visible{background:#2a3570;border-color:#fff;outline:0}
+#opciones strong{font-size:23px;font-weight:400;line-height:1.2}
+#opciones span{color:#c4cdf2}
+#velo{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.6s}
+#velo.ver{opacity:1}
+#frase{z-index:1}

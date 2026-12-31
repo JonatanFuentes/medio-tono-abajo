@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Noitra</title>
-<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
+<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Entonces salen zombis de la tierra y empieza un juego de oleadas con mejoras, al estilo Vampire Survivors. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -13,14 +13,22 @@
 <h1 id="titulo">Noitra</h1>
 <p id="frase" aria-live="polite"></p>
 <p id="ayuda">Preparando el mundo…</p>
+<div id="hud" hidden>
+  <div class="barra"><i id="alma"></i></div>
+  <p><span id="datoNivel"></span><span id="datoOleada"></span><span id="datoCaidos"></span></p>
+  <div class="barra roja" aria-label="Vida"><i id="vida"></i></div>
+</div>
 <div id="palanca" hidden><i></i></div>
 <button id="saltar" type="button" hidden>Saltar</button>
+<div id="mejoras" role="dialog" aria-labelledby="nivelNuevo" hidden><h2 id="nivelNuevo"></h2><div id="opciones"></div></div>
+<div id="velo"></div>
 <script src="lib/three.min.js"></script>
 <script src="js/mundo.js"></script>
 <script src="js/texturas.js"></script>
 <script src="js/terreno.js"></script>
 <script src="js/objetos.js"></script>
 <script src="js/caballero.js"></script>
+<script src="js/zombis.js"></script>
 <script src="js/juego.js"></script>
 </body>
 </html>

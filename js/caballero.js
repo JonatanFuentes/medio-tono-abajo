@@ -58,10 +58,10 @@ function crearCaballero(escena) {
   const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); gc.setIndex(ix); gc.computeVertexNormals();
   const capa = new THREE.Mesh(gc, new THREE.MeshLambertMaterial({ color: '#24212c', flatShading: true, side: THREE.DoubleSide })); capa.castShadow = true; capa.frustumCulled = false; escena.add(capa);
   const anclar = c => { const t = c / (CO - 1) * 2 - 1; return torso.localToWorld(v.set(t * .33, .62 - Math.abs(t) * .05, -.2 + Math.abs(t) * .06)); };
-  let lista = false, resto = 0; const punta = new THREE.Vector3(), mano = new THREE.Vector3(), huella = new THREE.Vector2(1e4, 0);
+  let lista = false, resto = 0; const punta = new THREE.Vector3(), mano = new THREE.Vector3(), suelta = new THREE.Vector3(), huella = new THREE.Vector2(1e4, 0);
 
   function tela(J, t, andar) {
-    const h = 1 / 60, s = Math.sin(J.dir), c = Math.cos(J.dir), racha = .55 + .45 * Math.sin(t * .7) + .3 * Math.sin(t * 2.3);
+    const h = 1 / 60, s = Math.sin(J.dir + (J.giro || 0)), c = Math.cos(J.dir + (J.giro || 0)), racha = .55 + .45 * Math.sin(t * .7) + .3 * Math.sin(t * 2.3);
     for (let i = CO; i < n; i++) {
       const k = i * 3, f = Math.floor(i / CO) / (FI - 1), onda = Math.sin(t * 3.1 + f * 4 + (i % CO) * .7);
       const wx = (1.5 + onda * 1.3) * racha * f, wz = (.9 + Math.sin(t * 2.2 + i) * 1.4) * racha * f, wa = -(.8 + onda * .8) * f;   // viento del mundo y soplo hacia atrás
@@ -82,20 +82,27 @@ function crearCaballero(escena) {
     }
   }
   function animar(J, dt, t) {
+    const giro = J.giro || 0, alza = J.alza || 0, esc = J.escala || 1, L = LARGO * esc, k = J.rinde || 0, cae = J.cae || 0, mira = J.dir + giro;
     const andar = Math.min(1, J.vel / 1.6), a = Math.sin(J.paso), b = Math.cos(J.paso), aire = J.y > suelo(J.x, J.z) + .08, resp = Math.sin(t * 1.7) * (1 - andar);
-    G.position.set(J.x, J.y - .035 - .03 * andar + Math.abs(b) * .05 * andar, J.z); G.rotation.y = J.dir;
+    G.position.set(J.x, J.y - .035 - .03 * andar + Math.abs(b) * .05 * andar, J.z); G.rotation.y = mira;
     pi.rotation.x = a * .46 * andar - .05; pd.rotation.x = -a * .46 * andar - .05;   // la rodilla se dobla al adelantar la pierna
     pi.r.rotation.x = .1 + Math.max(0, -b) * .8 * andar + (aire ? .5 : 0); pd.r.rotation.x = .1 + Math.max(0, b) * .8 * andar + (aire ? .5 : 0);
     torso.rotation.set(.1 + .2 * andar + a * a * .09 * andar + resp * .015, -.14 - a * .1 * andar, -.07 + a * .05 * andar);
     cabeza.rotation.set(.06 - .1 * andar + resp * .03, .08, .03 - a * .04 * andar);
     izq.rotation.set(-.16 + a * -.38 * andar, 0, .17 + resp * .02); der.rotation.set(.3 + .22 * andar + a * a * .12 * andar, 0, -.34);
+    der.rotation.x = mezcla(der.rotation.x, .75, alza); der.rotation.z = mezcla(der.rotation.z, -.75, alza); izq.rotation.z += alza * .7;
+    if (k) {                                         // se rinde: rodilla en tierra, cabeza baja y suelta la espada
+      const e = suave(0, 1, k), a2 = (o, x) => { o.rotation.x = mezcla(o.rotation.x, x, e); };
+      G.position.y -= .44 * e + .12 * cae; a2(pi, -1.45); a2(pi.r, 1.4); a2(pd, .05); a2(pd.r, 1.5); a2(torso, .42 + cae * .75); a2(cabeza, .55); a2(izq, -.45 - cae * .7); a2(der, -.35 - cae * .8);
+    }
     G.updateMatrixWorld(true); der.localToWorld(mano.set(0, -.72, .02));
 
     // la punta va a remolque de la mano, como un carro, y siempre toca el suelo
-    const atras = J.dir + Math.PI; if (!lista) punta.set(mano.x + Math.sin(atras) * 2, 0, mano.z + Math.cos(atras) * 2);
-    let ang = Math.atan2(punta.x - mano.x, punta.z - mano.z), d = Math.atan2(Math.sin(ang - atras), Math.cos(ang - atras)); ang = atras + Math.max(-.55, Math.min(1.15, d));
-    let hz = LARGO * .94; for (let i = 0; i < 3; i++) { punta.x = mano.x + Math.sin(ang) * hz; punta.z = mano.z + Math.cos(ang) * hz; punta.y = suelo(punta.x, punta.z) + .06; const y = Math.min(LARGO * .8, Math.abs(punta.y - mano.y)); hz = Math.sqrt(LARGO * LARGO - y * y); }
-    espada.position.copy(mano); espada.lookAt(punta); hoja.rotation.z = .3 + a * .05 * andar;
+    const atras = mira + Math.PI; if (!lista) punta.set(mano.x + Math.sin(atras) * 2, 0, mano.z + Math.cos(atras) * 2);
+    let ang = Math.atan2(punta.x - mano.x, punta.z - mano.z), d = Math.atan2(Math.sin(ang - atras), Math.cos(ang - atras)); ang = atras + Math.max(-.55, Math.min(1.15, d)) * (1 - alza);
+    let hz = L * .94; for (let i = 0; i < 3; i++) { punta.x = mano.x + Math.sin(ang) * hz; punta.z = mano.z + Math.cos(ang) * hz; punta.y = mezcla(suelo(punta.x, punta.z) + .06, mano.y + .12, alza); const y = Math.min(L * .8, Math.abs(punta.y - mano.y)); hz = Math.sqrt(L * L - y * y); }
+    if (k) { const g = suelo(espada.position.x, espada.position.z) + .07; espada.position.y += (g - espada.position.y) * Math.min(1, dt * 5); espada.lookAt(suelta); }
+    else { espada.position.copy(mano); espada.lookAt(punta); suelta.copy(punta); espada.scale.set(1 + (esc - 1) * .6, 1 + (esc - 1) * .6, esc); } hoja.rotation.z = .3 + a * .05 * andar;
     if (Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
 
     if (!lista) { for (let f = 0; f < FI; f++) for (let c = 0; c < CO; c++) { anclar(c); const k = id(f, c) * 3; pos[k] = ant[k] = v.x - Math.sin(J.dir) * f * .03; pos[k + 1] = ant[k + 1] = v.y - f * largoFila; pos[k + 2] = ant[k + 2] = v.z - Math.cos(J.dir) * f * .03; } lista = true; }
