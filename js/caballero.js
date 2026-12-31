@@ -83,14 +83,20 @@ function crearCaballero(escena) {
   }
   function animar(J, dt, t) {
     const giro = J.giro || 0, alza = J.alza || 0, esc = J.escala || 1, L = LARGO * esc, k = J.rinde || 0, cae = J.cae || 0, mira = J.dir + giro;
-    const andar = Math.min(1, J.vel / 1.6), a = Math.sin(J.paso), b = Math.cos(J.paso), aire = J.y > suelo(J.x, J.z) + .08, resp = Math.sin(t * 1.7) * (1 - andar);
+    const andar = Math.min(1, J.vel / 1.6), a = Math.sin(J.paso), b = Math.cos(J.paso), resp = Math.sin(t * 1.7) * (1 - andar);
     G.position.set(J.x, J.y - .035 - .03 * andar + Math.abs(b) * .05 * andar, J.z); G.rotation.y = mira;
     pi.rotation.x = a * .46 * andar - .05; pd.rotation.x = -a * .46 * andar - .05;   // la rodilla se dobla al adelantar la pierna
-    pi.r.rotation.x = .1 + Math.max(0, -b) * .8 * andar + (aire ? .5 : 0); pd.r.rotation.x = .1 + Math.max(0, b) * .8 * andar + (aire ? .5 : 0);
+    pi.r.rotation.x = .1 + Math.max(0, -b) * .8 * andar; pd.r.rotation.x = .1 + Math.max(0, b) * .8 * andar;
     torso.rotation.set(.1 + .2 * andar + a * a * .09 * andar + resp * .015, -.14 - a * .1 * andar, -.07 + a * .05 * andar);
     cabeza.rotation.set(.06 - .1 * andar + resp * .03, .08, .03 - a * .04 * andar);
     izq.rotation.set(-.16 + a * -.38 * andar, 0, .17 + resp * .02); der.rotation.set(.3 + .22 * andar + a * a * .12 * andar, 0, -.34);
     der.rotation.x = mezcla(der.rotation.x, .75, alza); der.rotation.z = mezcla(der.rotation.z, -.75, alza); izq.rotation.z += alza * .7;
+    if (J.rueda) {                                   // intento de rodar: se agacha, se lanza, la espada tira de él y la mira
+      const u = J.rueda, baja = suave(0, .18, u) * (1 - suave(.76, 1, u)), lanza = suave(.16, .34, u) * (1 - suave(.38, .52, u)), tira = suave(.34, .42, u) * (1 - suave(.66, .9, u)), ve = suave(.5, .62, u) * (1 - suave(.84, .98, u)), a2 = (o, x, w) => { o.rotation.x = mezcla(o.rotation.x, x, w); };
+      G.position.y -= .42 * baja + .1 * lanza; a2(pi, -1.4, baja); a2(pi.r, 1.4, baja); a2(pd, .1, baja); a2(pd.r, 1.45, baja);
+      a2(torso, .45, baja); torso.rotation.x += .7 * lanza - .2 * tira; torso.rotation.y -= .45 * tira;
+      a2(izq, -1.5, lanza); a2(izq, -.75, baja * (1 - lanza)); a2(der, 1.45, Math.max(lanza, tira) * .9); cabeza.rotation.y -= 1.05 * ve; cabeza.rotation.x += .25 * ve;
+    }
     if (k) {                                         // se rinde: rodilla en tierra, cabeza baja y suelta la espada
       const e = suave(0, 1, k), a2 = (o, x) => { o.rotation.x = mezcla(o.rotation.x, x, e); };
       G.position.y -= .44 * e + .12 * cae; a2(pi, -1.45); a2(pi.r, 1.4); a2(pd, .05); a2(pd.r, 1.5); a2(torso, .42 + cae * .75); a2(cabeza, .55); a2(izq, -.45 - cae * .7); a2(der, -.35 - cae * .8);
@@ -110,5 +116,5 @@ function crearCaballero(escena) {
     for (let c = 0; c < CO; c++) { anclar(c); pos[c * 3] = v.x; pos[c * 3 + 1] = v.y; pos[c * 3 + 2] = v.z; }
     gc.attributes.position.needsUpdate = true;
   }
-  return { animar, espada, capa: pos };
+  return { animar, punta, espada, capa: pos };
 }

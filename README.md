@@ -3,7 +3,7 @@
 Un paseo 3D lowpoly con aire de videojuego de los 90. Un caballero de armadura oxidada arrastra una espada demasiado grande por un trigal, hacia un castillo. Al caer la noche salen de la tierra gatos con antenas: dos rondas de 20 segundos y una duda.
 HTML, CSS y JavaScript con [three.js](https://threejs.org) incluido en `lib/`. Sin compilación: abre `index.html`.
 
-**Controles:** WASD o flechas para caminar, arrastrar para mirar, rueda para acercar, Mayús para esforzarse más, Espacio para saltar (apenas). En móvil: mitad izquierda para caminar, mitad derecha para mirar. La espada ataca sola.
+**Controles:** WASD o flechas para caminar, arrastrar para mirar, rueda para acercar, Mayús para esforzarse más, Espacio para intentar rodar. En móvil: mitad izquierda para caminar, mitad derecha para mirar. La espada ataca sola.
 
 ## Dónde cambiar cosas
 

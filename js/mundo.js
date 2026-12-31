@@ -14,7 +14,8 @@ const HISTORIA = {
   arder: 'Seguir adelante solo sería arder',
   anochecer: 16,      // segundos que tarda en hacerse de noche
 };
-const PESO = { paso: 2.3, esfuerzo: 3.3, arranque: 2.6, giro: 3 };   // velocidad normal, con Mayús, aceleración y giro
+const PESO = { paso: 2.3, esfuerzo: 3.3, arranque: 2.6, giro: 3,    // velocidad normal, con Mayús, aceleración y giro
+  quejas: ['Pesa demasiado', 'La espada no me deja', 'Antes podía rodar', 'No puedo'] };   // al intentar rodar
 
 // cielo: [arriba, horizonte]  nube: [luz, sombra]  luz: [astro, ambiente, fuerza astro, fuerza ambiente]  niebla: [inicio, fin]
 const MOMENTOS = [

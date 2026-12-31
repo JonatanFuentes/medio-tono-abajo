@@ -63,8 +63,8 @@ addEventListener('resize', medir); medir();
 
 // ---------- Controles ----------
 const T = {}, FL = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' }, pal = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, mira = { id: null, x: 0, y: 0, libre: 0 };
-let giro = 0, inclina = .2, zoom = 6.6, salta = false, usado = false;
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = FL[e.code] || e.code; T[k] = true; if (k === 'Space') salta = true; if ((FL[e.code] || k === 'Space') && e.target.tagName !== 'BUTTON') e.preventDefault(); });
+let giro = 0, inclina = .2, zoom = 6.6, intenta = false, usado = false;
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = FL[e.code] || e.code; T[k] = true; if (k === 'Space') intenta = true; if ((FL[e.code] || k === 'Space') && e.target.tagName !== 'BUTTON') e.preventDefault(); });
 addEventListener('keyup', e => T[FL[e.code] || e.code] = false);
 const soltar = () => { for (const k in T) T[k] = false; }; addEventListener('blur', soltar);
 lienzo.addEventListener('pointerdown', e => {
@@ -79,12 +79,12 @@ lienzo.addEventListener('pointermove', e => {
 const fin = e => { if (e.pointerId === pal.id) { pal.id = null; pal.x = pal.y = 0; $('palanca').hidden = true; } if (e.pointerId === mira.id) mira.id = null; };
 lienzo.addEventListener('pointerup', fin); lienzo.addEventListener('pointercancel', fin);
 lienzo.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(14, Math.max(3, zoom * (1 + e.deltaY * .001))); }, { passive: false });
-$('saltar').addEventListener('pointerdown', e => { e.preventDefault(); salta = true; });
-if (tactil) { document.body.classList.add('tactil'); $('saltar').hidden = false; }
-ayuda.textContent = tactil ? 'Desliza a la izquierda para caminar, a la derecha para mirar' : 'WASD o flechas para caminar · arrastra para mirar · Mayús corre · Espacio salta';
+$('rodar').addEventListener('pointerdown', e => { e.preventDefault(); intenta = true; });
+if (tactil) { document.body.classList.add('tactil'); $('rodar').hidden = false; }
+ayuda.textContent = tactil ? 'Desliza a la izquierda para caminar, a la derecha para mirar' : 'WASD o flechas para caminar · arrastra para mirar · Mayús corre · Espacio intenta rodar';
 
 // ---------- Jugador ----------
-const J = { x: 0, z: 0, y: 0, vy: 0, dir: 0, vel: 0, paso: 0, marcha: 0 };   // marcha: segundos caminados
+const J = { x: 0, z: 0, y: 0, dir: 0, vel: 0, paso: 0, marcha: 0, rueda: 0 };   // marcha: segundos caminados
 let camD = zoom; J.x = 112; J.z = curvaSendero(J.x); J.y = suelo(J.x, J.z); J.dir = giro = Math.PI / 2; inclina = .2;
 
 function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre jugador y cámara
@@ -95,8 +95,22 @@ function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre ju
 }
 const C = crearCombate(E, J);
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// Quiere rodar, pero la espada no lo deja. J.rueda va de 0 a 1 durante el intento
+const queja = $('queja'); let nQueja = 0, relojQueja, temblor = 0;
+function intentarRodar(dt) {
+  if (intenta && !J.rueda && !J.alza && C.fase !== 'fin') { intenta = false; J.rueda = .001; J.vel = 0; const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+  if (C.fase === 'fin') { J.rueda = 0; intenta = false; } if (!J.rueda) return 0;
+  const antes = J.rueda, u = J.rueda = antes + dt / 1.35;
+  if (antes < .37 && u >= .37) {                     // el tirón
+    temblor = 1; const p = K.punta; C.salpica(p.x, p.y, p.z, 12); C.salpica(J.x, J.y, J.z, 6);
+    queja.textContent = PESO.quejas[nQueja++ % PESO.quejas.length]; queja.classList.add('ver'); clearTimeout(relojQueja); relojQueja = setTimeout(() => queja.classList.remove('ver'), 1500);
+  }
+  if (u >= 1) J.rueda = 0;
+  return u > .18 && u < .37 ? 3.6 : u > .37 && u < .48 ? -2.4 : 0;   // se lanza y el hierro lo devuelve
+}
 function mover(dt) {
-  const quieto = C.fase === 'fin' ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
+  const impulso = intentarRodar(dt);
+  const quieto = C.fase === 'fin' || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12, corre = T.ShiftLeft || T.ShiftRight || Math.hypot(pal.x, pal.y) > .97;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
   const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
   J.vel += ((anda ? Math.min(1, l) * (corre ? PESO.esfuerzo : PESO.paso) * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
@@ -106,11 +120,9 @@ function mover(dt) {
     if (mira.id === null && mira.libre <= 0) giro += Math.sin(difAng(J.dir, giro)) * dt * (C.fase === 'calma' ? .8 : .45) * Math.min(1, l);
   }
   if (mira.id === null) mira.libre -= dt;
-  const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * J.vel * dt; J.z += Math.cos(J.dir) * J.vel * dt; empujar(J, .32);
-  const s = suelo(J.x, J.z), enSuelo = J.y <= s + .02 || (J.vy <= 0 && J.y < s + .35);
-  if (enSuelo) { J.y = s; J.vy = 0; if (salta && quieto) J.vy = 3.3; } salta = false;      // con ese hierro apenas despega
-  if (J.vy || !enSuelo) { J.vy -= 17 * dt; J.y = Math.max(s, J.y + J.vy * dt); }
-  J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * 4.1;
+  const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * (J.vel + impulso) * dt; J.z += Math.cos(J.dir) * (J.vel + impulso) * dt; empujar(J, .32);
+  J.y = suelo(J.x, J.z);
+  if (!J.rueda) J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * 4.1;
   K.animar(J, dt, calma ? 0 : performance.now() / 1000);
 }
 
@@ -136,7 +148,7 @@ let plano = 0;                                       // al empezar la lucha la c
 function camara(dt) {
   if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (9 - zoom) * k; if (mira.id === null) inclina += (.42 - inclina) * k; }
   if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (8.5 - zoom) * k; inclina += (.68 - inclina) * k; giro += calma ? 0 : dt * .13; }
-  const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035;
+  const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035 + (calma ? 0 : Math.sin(temblor * 26) * temblor * .07); temblor = Math.max(0, temblor - dt * 3);
   const cx = J.x, cy = J.y + 1.75 + vaiven, cz = J.z, h = Math.cos(inclina), dx = -Math.sin(giro) * h, dz = -Math.cos(giro) * h, lib = muroEntre(cx, cz, cx + dx * (zoom + .5), cz + dz * (zoom + .5));
   const obj = Math.max(1.1, lib < 1 ? lib * (zoom + .5) - .5 : zoom); camD += (obj - camD) * Math.min(1, dt * (obj < camD ? 18 : 4));
   const x = cx + dx * camD, z = cz + dz * camD, y = Math.max(cy + Math.sin(inclina) * camD, suelo(x, z) + .7);

@@ -49,13 +49,13 @@ function piezasGato(c) {                              // +z hacia delante; cada 
 
 function crearCombate(escena, J) {
   const $ = id => document.getElementById(id), MAX = 24, r = Math.random;
-  const Z = { fase: 'calma', ronda: 0, t: 0, caidos: 0, vida: COMBATE.vida, dolor: 0, gatos: [] };
+  const Z = { salpica: (...a) => salpica(...a), fase: 'calma', ronda: 0, t: 0, caidos: 0, vida: COMBATE.vida, dolor: 0, gatos: [] };
   const inst = (T, k, n) => { const i = new THREE.InstancedMesh(T.geo(k), MAT[k], n); i.count = 0; i.frustumCulled = false; i.castShadow = i.receiveShadow = k === 'liso'; escena.add(i); return i; };
   const juegos = PELAJES.map(c => { const p = piezasGato(c); return { cuerpo: inst(p.cuerpo, 'liso', MAX), cabeza: inst(p.cabeza, 'liso', MAX), luces: inst(p.luces, 'brillo', MAX), pata: inst(p.pata, 'liso', MAX * 4), cola: inst(p.cola, 'liso', MAX) }; });
   const cubo = k => { const T = new Taller(); T.caja(k, .1, .1, .1, '#ffffff', 0, -.05, 0); return inst(T, k, 200); };
   const motas = { liso: cubo('liso'), brillo: cubo('brillo') }, polvo = { liso: [], brillo: [] };   // tierra y pelusa / ascuas
   const tierra = new THREE.Color('#6a5238'), pelusa = PELAJES.map(c => new THREE.Color(c.pelo)), ascuas = ['#ff7a20', '#ffc04a', '#ff4a18'].map(c => new THREE.Color(c));
-  const salpica = (x, y, z, n, c, f = 2.4) => { while (n--) { if (polvo.liso.length >= 200) polvo.liso.shift(); const a = r() * PI2, v = f * (.3 + r()); polvo.liso.push({ x, y, z, vx: Math.cos(a) * v, vy: 1.5 + r() * f, vz: Math.sin(a) * v, g: 10, t: .6 + r() * .5, s: .5 + r(), c }); } };
+  const salpica = (x, y, z, n, c = tierra, f = 2.4) => { while (n--) { if (polvo.liso.length >= 200) polvo.liso.shift(); const a = r() * PI2, v = f * (.3 + r()); polvo.liso.push({ x, y, z, vx: Math.cos(a) * v, vy: 1.5 + r() * f, vz: Math.sin(a) * v, g: 10, t: .6 + r() * .5, s: .5 + r(), c }); } };
   const ascua = () => { if (polvo.brillo.length >= 200) return; const a = r() * PI2, d = r() ** .6 * 5; polvo.brillo.push({ x: J.x + Math.cos(a) * d, y: J.y + r() * .6, z: J.z + Math.sin(a) * d, vx: r() - .5, vy: .7 + r() * 1.3, vz: r() - .5, g: -.5, t: 1.6 + r() * 1.6, s: .3 + r() * .5, c: ascuas[r() * 3 | 0] }); };
 
   const frase = (txt, ms) => { const f = $('frase'); f.textContent = txt; f.classList.add('ver'); clearTimeout(frase.t); if (ms) frase.t = setTimeout(() => f.classList.remove('ver'), ms); };
@@ -73,7 +73,7 @@ function crearCombate(escena, J) {
   // Final: el caballero duda, los gatos se sientan a mirarlo, y se deja vencer
   let F = null;
   function termina(aProposito) {
-    if (Z.fase === 'fin') return; Z.fase = 'fin'; Z.t = 0; Z.paso2 = 0; $('hud').hidden = $('saltar').hidden = true; clearTimeout(frase.t); $('frase').classList.remove('ver');
+    if (Z.fase === 'fin') return; Z.fase = 'fin'; Z.t = 0; Z.paso2 = 0; $('hud').hidden = $('rodar').hidden = true; clearTimeout(frase.t); $('frase').classList.remove('ver');
     F = aProposito ? { duda: .8, arder: 6, rinde: 9, cierra: 16 } : { duda: 99, arder: 99, rinde: 0, cierra: 7 };
     if (aProposito) while (Z.gatos.length < COMBATE.publico) nace(4.5, 8, { vida: 99, vel: 2.1 });
   }
@@ -81,7 +81,7 @@ function crearCombate(escena, J) {
   let espera = 1.2, giroN = 0, tGiro = -1; const DUR = .85, ALCANCE = 3.35;
   function espadazo(dt) {
     espera -= dt;
-    if (tGiro < 0) { if (espera <= 0 && Z.gatos.some(z => !z.muere && z.sale > .5 && Math.hypot(z.x - J.x, z.z - J.z) < ALCANCE + .3)) { tGiro = 0; giroN++; } else { J.giro = 0; J.alza = 0; return; } }
+    if (tGiro < 0) { if (espera <= 0 && !J.rueda && Z.gatos.some(z => !z.muere && z.sale > .5 && Math.hypot(z.x - J.x, z.z - J.z) < ALCANCE + .3)) { tGiro = 0; giroN++; } else { J.giro = 0; J.alza = 0; return; } }
     const antes = J.giro; tGiro += dt / DUR; const u = Math.min(1, tGiro); J.giro = u * u * (3 - 2 * u) * PI2; J.alza = Math.max(0, Math.sin(Math.PI * Math.min(1, u * 1.05))) ** .6;
     for (const z of Z.gatos) {                       // la hoja sale de la espalda y barre el círculo entero
       if (z.muere || z.giro === giroN || z.sale < .35) continue; const dx = z.x - J.x, dz = z.z - J.z, d = Math.hypot(dx, dz) || .01; if (d > ALCANCE + .3) continue;
@@ -94,6 +94,7 @@ function crearCombate(escena, J) {
 
   Z.paso = (dt, noche) => {
     Z.t += dt; Z.dolor = Math.max(0, Z.dolor - dt * 1.8);
+    for (const l of [polvo.liso, polvo.brillo]) for (let i = l.length; i--;) { const p = l[i]; p.t -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.t <= 0) l.splice(i, 1); }
     if (Z.fase === 'calma') { if (noche < COMBATE.empieza) return; $('hud').hidden = false; $('titulo').classList.add('fuera'); $('ayuda').classList.add('fuera'); empieza(1); }
     if (Z.fase === 'lucha') {
       const o = COMBATE.rondas[Z.ronda - 1]; Z.sig -= dt; if (Z.sig <= 0 && Z.gatos.length < o.tope) { Z.sig = o.cada; nace(7, 12, o); }
@@ -123,13 +124,13 @@ function crearCombate(escena, J) {
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.muere || b.muere) continue; const x = b.x - a.x, z = b.z - a.z, d = Math.hypot(x, z) || .01; if (d < sep) { const p = (sep - d) / d * .2; a.x -= x * p; a.z -= z * p; b.x += x * p; b.z += z * p; } }
     for (const z of L) if (!z.muere) empujar(z, .35);
     Z.gatos = L.filter(z => z.muere < 1);
-    for (const l of [polvo.liso, polvo.brillo]) for (let i = l.length; i--;) { const p = l[i]; p.t -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.t <= 0) l.splice(i, 1); }
   };
 
   // ---- Dibujo ----
   const B = new THREE.Matrix4(), H = new THREE.Matrix4(), P = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), c = new THREE.Color(); let viejo = '';
   const mat = (o, x, y, z, rx, ry, rz, s = 1) => o.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(s, s, s));
   Z.dibuja = t => {
+    for (const k in motas) { const I = motas[k]; polvo[k].forEach((p, i) => { I.setMatrixAt(i, mat(P, p.x, p.y, p.z, p.t * 9, p.t * 7, 0, p.s)); I.setColorAt(i, p.c); }); I.count = polvo[k].length; I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
     if (Z.fase === 'calma') return; const n = [0, 0, 0, 0];
     for (const z of Z.gatos) {
       const I = juegos[z.c], i = n[z.c]++, e = Math.min(1, Math.max(0, z.sale)), a = Math.sin(z.ciclo) * (z.anda || 0), s = z.sienta, brinco = Math.sin(z.salto * Math.PI), saca = (1 - e) * Math.sin(t * 10 + z.ciclo);
@@ -146,7 +147,6 @@ function crearCombate(escena, J) {
       pon(I.cola, i, B, 0, hy + .1, -.62, .15 + .35 * s + Math.sin(t * 2.4 + z.ciclo) * .12, Math.sin(t * 1.9 + z.ciclo) * .45, 0);
     }
     juegos.forEach((I, k) => { for (const q in I) { I[q].count = n[k] * (q === 'pata' ? 4 : 1); I[q].instanceMatrix.needsUpdate = true; if (I[q].instanceColor) I[q].instanceColor.needsUpdate = true; } });
-    for (const k in motas) { const I = motas[k]; polvo[k].forEach((p, i) => { I.setMatrixAt(i, mat(P, p.x, p.y, p.z, p.t * 9, p.t * 7, 0, p.s)); I.setColorAt(i, p.c); }); I.count = polvo[k].length; I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; }
     const q = Math.max(0, Math.ceil(COMBATE.rondas[Z.ronda - 1].dura - Z.t)), h = [Z.vida, Z.caidos, Z.ronda, q].join();
     if (h !== viejo) { viejo = h; $('vida').style.width = Z.vida / COMBATE.vida * 100 + '%'; $('datoRonda').textContent = `Ronda ${Z.ronda} · 0:${String(q).padStart(2, '0')}`; $('datoCaidos').textContent = Z.caidos + (Z.caidos === 1 ? ' gato' : ' gatos'); }
   };
