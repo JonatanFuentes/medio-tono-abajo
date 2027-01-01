@@ -3,11 +3,9 @@
 const Tarot = (() => {
   const $ = id => document.getElementById(id), CUANDO = ['Pasado', 'Presente', 'Futuro'], ABANICO = 7;
   const espera = ms => new Promise(s => setTimeout(s, ms));
-  // ancho en píxeles enteros de pantalla, para que el pixel art no se deforme
-  const ancho = px => { const d = devicePixelRatio || 1; return Math.max(1, Math.floor(px * d / 64 + .1)) * 64 / d; };
   function mide() {
     const w = innerWidth, h = innerHeight, bajo = h < 500, raiz = $('tarot').style;
-    raiz.setProperty('--carta', ancho(Math.min(w * .29, h * (bajo ? .2 : .19), 192)) + 'px'); raiz.setProperty('--mini', ancho(Math.min(w * .2, h * (bajo ? .15 : .13), 128)) + 'px');
+    raiz.setProperty('--carta', Math.round(Math.min(w * .295, h * (bajo ? .25 : .18), 200)) + 'px'); raiz.setProperty('--mini', Math.round(Math.min(w * .19, h * (bajo ? .17 : .12), 120)) + 'px');
   }
   addEventListener('resize', mide);
 
@@ -17,7 +15,7 @@ const Tarot = (() => {
     abre: () => new Promise(fin => {
       const mazo = T.baraja(), caja = $('tarot'), mesa = $('mesa'), abanico = $('abanico'), fallo = $('fallo'), boton = $('sigue'), reverso = Cartas.dibuja(-1), elegidas = []; let ocupado = false;
       const copia = c => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); return n; };
-      mide(); mesa.replaceChildren(); abanico.replaceChildren(); abanico.hidden = false; fallo.hidden = true; $('pide').textContent = 'Elige tres cartas'; $('pide').hidden = false;
+      mide(); caja.classList.remove('leido'); mesa.replaceChildren(); abanico.replaceChildren(); abanico.hidden = false; fallo.hidden = true; $('pide').textContent = 'Elige tres cartas'; $('pide').hidden = false;
       const huecos = CUANDO.map(q => { const d = document.createElement('div'); d.innerHTML = `<small>${q}</small><span class="hueco"></span><b></b><p></p>`; mesa.append(d); return d; });
       for (let i = 0; i < ABANICO; i++) {
         const b = document.createElement('button'), a = i - (ABANICO - 1) / 2; b.type = 'button'; b.setAttribute('aria-label', `Carta ${i + 1} boca abajo`); b.style.setProperty('--r', a * 5 + 'deg'); b.style.setProperty('--y', a * a * 3 + 'px'); b.style.setProperty('--i', i); b.append(copia(reverso)); abanico.append(b);
@@ -28,7 +26,7 @@ const Tarot = (() => {
           h.querySelector('b').textContent = A.n; h.querySelector('p').textContent = A.dice[k]; h.classList.add('leida');
           if (k < 2) { $('pide').textContent = k ? 'Elige una más' : 'Elige dos más'; ocupado = false; return; }
           abanico.classList.add('fuera'); $('pide').hidden = true; await espera(1900);
-          const { sigue, clave } = Cartas.lee(elegidas); abanico.hidden = true; abanico.classList.remove('fuera'); $('veredicto').textContent = sigue ? 'Sigue adelante' : 'Ríndete'; $('razon').textContent = ARCANOS[clave].fallo; boton.textContent = sigue ? 'Levantarse' : 'Soltar la espada'; fallo.hidden = false;
+          const { sigue, clave, explica } = Cartas.lee(elegidas); abanico.hidden = true; abanico.classList.remove('fuera'); $('veredicto').textContent = sigue ? 'Sigue adelante' : 'Ríndete'; $('razon').textContent = ARCANOS[clave].fallo; $('explica').textContent = explica; caja.classList.add('leido'); boton.textContent = sigue ? 'Levantarse' : 'Soltar la espada'; fallo.hidden = false;
           Sonido.toca('campana', { v: .9, t: sigue ? .75 : .42, eco: 1 }); Sonido.musica(sigue ? 'adelante' : 'rendirse'); boton.focus({ preventScroll: true });
           boton.onclick = () => { boton.onclick = null; caja.classList.remove('ver'); setTimeout(() => { caja.hidden = true; }, 700); $('vista').focus(); fin(sigue); };
         });

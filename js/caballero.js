@@ -110,12 +110,12 @@ function crearCaballero(escena) {
     if (k && J.levanta) { const q = Math.min(1, dt * 5); espada.position.lerp(mano, q); suelta.lerp(punta, q); espada.lookAt(suelta); }   // la recoge
     else if (k) { const g = suelo(espada.position.x, espada.position.z) + .07; espada.position.y += (g - espada.position.y) * Math.min(1, dt * 5); espada.lookAt(suelta); }
     else { espada.position.copy(mano); espada.lookAt(punta); suelta.copy(punta); espada.scale.set(1 + (esc - 1) * .6, 1 + (esc - 1) * .6, esc); } hoja.rotation.z = .3 + a * .05 * andar;
-    if (Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
+    if (!J.foto && Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
 
     if (!lista) { for (let f = 0; f < FI; f++) for (let c = 0; c < CO; c++) { anclar(c); const k = id(f, c) * 3; pos[k] = ant[k] = v.x - Math.sin(J.dir) * f * .03; pos[k + 1] = ant[k + 1] = v.y - f * largoFila; pos[k + 2] = ant[k + 2] = v.z - Math.cos(J.dir) * f * .03; } lista = true; }
     resto = Math.min(.05, resto + dt); while (resto >= 1 / 60) { tela(J, t, andar); resto -= 1 / 60; }
     for (let c = 0; c < CO; c++) { anclar(c); pos[c * 3] = v.x; pos[c * 3 + 1] = v.y; pos[c * 3 + 2] = v.z; }
     gc.attributes.position.needsUpdate = true;
   }
-  return { animar, punta, espada, capa: pos };
+  return { partes: { G, torso, cabeza, izq, der, pi, pd, espada, hoja, capa }, reinicia() { lista = false; resto = 0; }, animar, punta, espada, capa: pos };
 }

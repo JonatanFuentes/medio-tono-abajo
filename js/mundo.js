@@ -11,6 +11,7 @@ const HISTORIA = {
   segundos: 25,       // segundos caminando hasta que aparece la frase
   frase: '¿Desde cuándo mi espada es tan pesada?',
   duda: '¿Valdrá la pena seguir adelante?',   // de rodillas, antes de la tirada de tarot
+  azar: 'Cuando toda esperanza se deshace, el azar es la única respuesta',   // justo antes de las cartas
   final: 'Hay que arder hasta que solo queden cenizas blancas',   // si las cartas dicen que se rinda
   anochecer: 16,      // segundos que tarda en hacerse de noche
 };

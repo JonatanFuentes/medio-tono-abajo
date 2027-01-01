@@ -118,8 +118,8 @@ function crearCombate(escena, J) {
     const fin = Z.fase === 'fin', mira = Z.fase === 'tarot';   // durante las cartas los gatos esperan sentados
     if (mira) {
       J.giro = J.alza = 0; J.rinde = Math.min(1, Math.max(0, (Z.t - .5) / 2)); if (J.rinde > 0) suelta();
-      if (Z.t > 1.6 && !Z.dicho) { Z.dicho = true; frase(HISTORIA.duda, 3600); } Sonido.fondo('ronroneo', Z.t > 2 ? .4 : 0, .8);
-      if (Z.t > 7.6 && !Z.abierto) { Z.abierto = true; Tarot.abre().then(sigue); }
+      if (Z.t > 1.2 && !Z.dicho) { Z.dicho = 1; frase(HISTORIA.duda, 3400); } if (Z.t > 7 && Z.dicho === 1) { Z.dicho = 2; frase(HISTORIA.azar, 4400); Sonido.toca('campana', { v: .5, t: .5, eco: 1 }); } Sonido.fondo('ronroneo', Z.t > 2 ? .4 : 0, .8);
+      if (Z.t > 13.8 && !Z.abierto) { Z.abierto = true; Tarot.abre().then(sigue); }
     }
     if (Z.fase === 'alza') {
       J.rinde = Math.max(0, 1 - Z.t / 1.8); if (Z.t > 1.1 && !Z.barrido) espanta();

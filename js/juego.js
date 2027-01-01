@@ -35,7 +35,7 @@ const cielo = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.Sh
 cielo.renderOrder = -1; cielo.frustumCulled = false; E.add(cielo);
 
 E.add(crearTerreno()); const hierba = crearHierba(tactil ? 13000 : 20000); E.add(hierba); construir(E); vegetacion(E);
-const K = crearCaballero(E);
+const fijos = E.children.length, K = crearCaballero(E);
 
 // Paso final: grano, sangrado de color y pocos tonos, como una cinta vieja
 const lienzoRT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -139,11 +139,13 @@ function ambiente(dt) {
     if (!dicho) { dicho = true; Sonido.toca('campana', { v: 1, t: .42, eco: 1 }); frase.textContent = HISTORIA.frase; frase.classList.add('ver'); setTimeout(() => { if (C.fase === 'calma') frase.classList.remove('ver'); }, 8500); }
     noche = Math.min(1, noche + dt / HISTORIA.anochecer);
   }
+  luz(noche, J); Sonido.noche(suave(.2, .8, noche)); Sonido.escucha(J.x, J.z, giro);
+}
+function luz(noche, J) {                             // cielo, niebla y astro para una hora y un lugar
   const p = noche * 2, i = Math.min(1, Math.floor(p)), t = suave(0, 1, p - i), A = MOM[i], B = MOM[i + 1], m = (a, b) => mezcla(a, b, t);
   [uC.arriba.value, uC.hor.value, uC.n1.value, uC.n2.value, sol.color, amb.color, uH.uFlor.value].forEach((c, k) => c.lerpColors(A.c[k], B.c[k], t));
   uC.k.value = m(A.nubes, B.nubes); uC.noche.value = suave(.55, 1, noche);
   E.fog.color.copy(uC.hor.value); E.fog.near = m(A.niebla[0], B.niebla[0]); E.fog.far = m(A.niebla[1], B.niebla[1]);
-  Sonido.noche(suave(.2, .8, noche)); Sonido.escucha(J.x, J.z, giro);
   // el sol baja y se apaga; después sale la luna sobre el castillo
   const relevo = suave(0, .06, Math.abs(noche - .5)), dia = noche < .5, g = dia ? Math.PI + .95 - noche * .5 : -1.75, alto = dia ? mezcla(62, 24, suave(0, .5, noche)) : mezcla(26, 52, suave(.5, 1, noche));
   sol.intensity = Math.PI * m(A.luz[2], B.luz[2]) * relevo; amb.intensity = Math.PI * m(A.luz[3], B.luz[3]);
@@ -165,6 +167,7 @@ function camara(dt) {
 }
 
 function avanza(dt) { mover(dt); ambiente(dt); C.paso(dt, noche); }
+Cartas.monta({ R, E, uC, uP, post, camP, sol, amb, cielo, luz, actores: E.children.slice(fijos) });
 let antes = performance.now();
 function cuadro(ahora) {
   const dt = Math.min(.05, (ahora - antes) / 1000); antes = ahora; const t = ahora / 1000;
