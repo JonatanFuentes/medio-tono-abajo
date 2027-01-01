@@ -12,9 +12,11 @@ const HISTORIA = {
   frase: '¿Desde cuándo mi espada es tan pesada?',
   duda: '¿Valdrá la pena seguir adelante?',   // de rodillas, antes de la tirada de tarot
   azar: 'Perdida toda esperanza, dejas tu destino en manos del azar',   // justo antes de las cartas
+  renace: 'Ahora puedes rodar',               // si las cartas dicen que siga
   final: 'Hay que arder hasta que solo queden cenizas blancas',   // si las cartas dicen que se rinda
   anochecer: 16,      // segundos que tarda en hacerse de noche
 };
+const LIBRE = { paso: 4.5, rodar: 7.5, dura: .55, descanso: .35 };   // ya renacido: velocidad, impulso al rodar, duración y pausa
 const PESO = { paso: 2.3, arranque: 2.6, giro: 3,    // velocidad, aceleración y giro
   quejas: ['Pesa demasiado', 'La espada no me deja', 'Antes podía rodar', 'No puedo'] };   // al intentar rodar
 

@@ -27,6 +27,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2433b8;color:#fff;col
 .barra i{display:block;height:100%;width:100%}
 .roja{width:min(220px,46vw);margin-left:14px}
 .roja i{background:#c22a22}
+.azul{height:6px;width:min(220px,46vw);margin:3px 0 0 14px}
+.azul i{background:#9fe4ff}
 #velo{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.6s}
 #velo.ver{opacity:1}
 #frase{z-index:1}

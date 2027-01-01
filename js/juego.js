@@ -93,11 +93,17 @@ function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre ju
     const t = ((ax - x1) * sz - (az - z1) * sx) / k, u = ((ax - x1) * rz - (az - z1) * rx) / k; if (t > 0 && t < m && u > -.05 && u < 1.05) m = t; }
   return m;
 }
-const C = crearCombate(E, J); const quieto = () => C.fase !== 'calma' && C.fase !== 'lucha';   // de rodillas no manda el jugador
+const C = crearCombate(E, J); C.renace = K.renace; const quieto = () => C.fase !== 'calma' && C.fase !== 'lucha';   // de rodillas no manda el jugador
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Quiere rodar, pero la espada no lo deja. J.rueda va de 0 a 1 durante el intento
-const queja = $('queja'); let nQueja = 0, relojQueja, temblor = 0;
+const queja = $('queja'); let deseo = null, nQueja = 0, relojQueja, temblor = 0;
 function intentarRodar(dt) {
+  if (J.renacido && !quieto()) {                     // ahora sí: voltereta que esquiva los zarpazos
+    J.rueda = 0; J.pausa = Math.max(0, (J.pausa || 0) - dt);
+    if (intenta && !J.gira && !J.pausa) { J.gira = .001; if (deseo !== null) J.dir = deseo; Sonido.toca('capa', { v: .8, t: 1.3 }); Sonido.toca('hierro', { v: .25, t: 1.7 }); C.salpica(J.x, J.y, J.z, 8); } intenta = false; if (!J.gira) return 0;
+    J.gira += dt / LIBRE.dura; if (J.gira >= 1) { J.gira = 0; J.pausa = LIBRE.descanso; Sonido.toca('paso', { v: .7, t: .9 }); return 0; } return LIBRE.rodar * Math.sin(Math.PI * Math.min(1, J.gira + .12));
+  }
+  J.gira = 0;
   if (intenta && !J.rueda && !J.alza && !quieto()) { intenta = false; J.rueda = .001; J.vel = 0; Sonido.toca('capa', { v: .6, t: 1.2 }); const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
   if (quieto()) { J.rueda = 0; intenta = false; } if (!J.rueda) return 0;
   const antes = J.rueda, u = J.rueda = antes + dt / 1.35;
@@ -109,13 +115,12 @@ function intentarRodar(dt) {
   return u > .18 && u < .37 ? 3.6 : u > .37 && u < .48 ? -2.4 : 0;   // se lanza y el hierro lo devuelve
 }
 function mover(dt) {
-  const impulso = intentarRodar(dt);
-  const libre = quieto() || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * libre, anda = l > .12;
+  const libre = quieto() || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * libre, anda = l > .12; deseo = anda ? giro + Math.atan2(-x, y) : null; const impulso = intentarRodar(dt), N = J.renacido;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
-  const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
-  J.vel += ((anda ? Math.min(1, l) * PESO.paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
+  const tiron = N ? 1 : .4 + 1.2 * Math.sin(J.paso) ** 2, paso = N ? LIBRE.paso * (J.rapido || 1) : PESO.paso;
+  J.vel += ((anda ? Math.min(1, l) * paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (N ? 4 : anda ? 1.6 : 2));
   if (anda) {
-    J.dir += difAng(giro + Math.atan2(-x, y), J.dir) * Math.min(1, dt * PESO.giro); J.marcha += dt;
+    J.dir += difAng(giro + Math.atan2(-x, y), J.dir) * Math.min(1, dt * PESO.giro * (N ? 3.5 : 1)); J.marcha += dt;
     if (!usado) { usado = true; setTimeout(() => { ayuda.classList.add('fuera'); titulo.classList.add('fuera'); }, 3500); }
     if (mira.id === null && mira.libre <= 0) giro += Math.sin(difAng(J.dir, giro)) * dt * (C.fase === 'calma' ? .8 : .45) * Math.min(1, l);
   }
@@ -123,7 +128,7 @@ function mover(dt) {
   const ax = J.x, az = J.z; J.x += Math.sin(J.dir) * (J.vel + impulso) * dt; J.z += Math.cos(J.dir) * (J.vel + impulso) * dt; empujar(J, .32);
   J.y = suelo(J.x, J.z);
   const zancada = Math.floor(J.paso / Math.PI);
-  if (!J.rueda) J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * 4.1;
+  if (!J.rueda && !J.gira) J.paso += Math.min(J.vel * dt, Math.hypot(J.x - ax, J.z - az) + .004) * (N ? 2.5 : 4.1);
   if (Math.floor(J.paso / Math.PI) !== zancada) {    // pisada, roce del trigo y hierro contra la piedra
     const camino = distSendero(J.x, J.z) < 2; Sonido.toca('paso', { v: .55, t: .85 }); if (!camino) Sonido.toca('trigo', { v: .3 });
     Sonido.toca('arrastre', { x: K.punta.x, z: K.punta.z, v: camino ? .32 : .16, t: camino ? .6 : .45, tras: .12, eco: .2 });
@@ -155,7 +160,7 @@ function luz(noche, J) {                             // cielo, niebla y astro pa
 let plano = 0;                                       // al empezar la lucha la cámara se aleja y sube
 function camara(dt) {
   if (C.fase === 'tarot') { plano = 0; const k = Math.min(1, dt * .8); zoom += (6.4 - zoom) * k; inclina += (.3 - inclina) * k; giro += calma ? 0 : dt * .06; }
-  else if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (9 - zoom) * k; if (mira.id === null) inclina += (.42 - inclina) * k; }
+  else if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += ((J.renacido ? 12 : 9) - zoom) * k; if (mira.id === null) inclina += ((J.renacido ? .66 : .42) - inclina) * k; }
   if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (8.5 - zoom) * k; inclina += (.68 - inclina) * k; giro += calma ? 0 : dt * .13; }
   const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035 + (calma ? 0 : Math.sin(temblor * 26) * temblor * .07); temblor = Math.max(0, temblor - dt * 3);
   const cx = J.x, cy = J.y + 1.75 + vaiven, cz = J.z, h = Math.cos(inclina), dx = -Math.sin(giro) * h, dz = -Math.cos(giro) * h, lib = muroEntre(cx, cz, cx + dx * (zoom + .5), cz + dz * (zoom + .5));
@@ -175,5 +180,5 @@ function cuadro(ahora) {
   R.setRenderTarget(lienzoRT); R.render(E, cam); R.setRenderTarget(null); R.render(post, camP);
 }
 R.setAnimationLoop(cuadro);
-window.MUNDO3D = { J, R, C, T, avanza, noche: v => { noche = v; } };                      // para trastear desde la consola
+window.MUNDO3D = { J, R, C, T, avanza, cuadro, giro: () => giro, noche: v => { noche = v; } };                      // para trastear desde la consola
 }

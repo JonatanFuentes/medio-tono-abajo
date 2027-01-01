@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Noitra</title>
-<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Entonces salen de la tierra gatos con antenas, verdes, negros, rosados y amarillos, y hay que resistir rondas cortas hasta que una tirada de tarot decide si seguir adelante o rendirse. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
+<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Entonces salen de la tierra gatos con antenas, verdes, negros, rosados y amarillos, y hay que resistir rondas cortas hasta que una tirada de tarot decide si seguir adelante o rendirse. Si sigue, renace con armadura blanca, rueda, y reúne gatos amigos contra la horda. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
 <script>
 // Si hay una versión más nueva publicada, vuelve a abrir la página saltándose la caché
-const VERSION = "c5ef410100";
+const VERSION = "34cf5c8add";
 if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(({ version }) => {
   const u = new URL(location.href);
   if (version && version !== VERSION && u.searchParams.get('v') !== version) { u.searchParams.set('v', version); location.replace(u); }
@@ -14,7 +14,7 @@ if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica&display=swap">
-<link rel="stylesheet" href="style.css?v=c5ef410100">
+<link rel="stylesheet" href="style.css?v=34cf5c8add">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Mundo 3D. Camina con WASD o las flechas."></canvas>
@@ -24,6 +24,7 @@ if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(
 <div id="hud" hidden>
   <p><span id="datoRonda"></span><span id="datoCaidos"></span></p>
   <div class="barra roja" aria-label="Vida"><i id="vida"></i></div>
+  <div class="barra azul" id="hudLuz" aria-label="Luz para el próximo regalo" hidden><i id="luz"></i></div>
 </div>
 <div id="palanca" hidden><i></i></div>
 <p id="queja" aria-live="polite"></p>
@@ -36,16 +37,16 @@ if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(
   <div id="fallo" aria-live="polite" hidden><h2 id="veredicto"></h2><p id="razon"></p><p id="explica"></p><button id="sigue" type="button"></button></div>
 </section>
 <div id="velo"></div>
-<script src="lib/three.min.js?v=c5ef410100"></script>
-<script src="js/mundo.js?v=c5ef410100"></script>
-<script src="js/texturas.js?v=c5ef410100"></script>
-<script src="js/terreno.js?v=c5ef410100"></script>
-<script src="js/objetos.js?v=c5ef410100"></script>
-<script src="js/caballero.js?v=c5ef410100"></script>
-<script src="js/sonido.js?v=c5ef410100"></script>
-<script src="js/cartas.js?v=c5ef410100"></script>
-<script src="js/tarot.js?v=c5ef410100"></script>
-<script src="js/gatos.js?v=c5ef410100"></script>
-<script src="js/juego.js?v=c5ef410100"></script>
+<script src="lib/three.min.js?v=34cf5c8add"></script>
+<script src="js/mundo.js?v=34cf5c8add"></script>
+<script src="js/texturas.js?v=34cf5c8add"></script>
+<script src="js/terreno.js?v=34cf5c8add"></script>
+<script src="js/objetos.js?v=34cf5c8add"></script>
+<script src="js/caballero.js?v=34cf5c8add"></script>
+<script src="js/sonido.js?v=34cf5c8add"></script>
+<script src="js/cartas.js?v=34cf5c8add"></script>
+<script src="js/tarot.js?v=34cf5c8add"></script>
+<script src="js/gatos.js?v=34cf5c8add"></script>
+<script src="js/juego.js?v=34cf5c8add"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // El caballero: armadura gastada, capa negra simulada y una espada demasiado grande que arrastra por el suelo.
 function crearCaballero(escena) {
   const plata = '#d3d7de', gris = '#8d9096', cuero = '#3a2a22', malla = '#3c3d44', negro = '#08080b';
-  const G = new THREE.Group(), torso = new THREE.Group(); escena.add(G); G.add(torso); torso.position.y = .92;
+  const G = new THREE.Group(), torso = new THREE.Group(); escena.add(G); G.add(torso); G.rotation.order = 'YXZ'; torso.position.y = .92;
   const pieza = (padre, x, y, z, f) => { const T = new Taller(1.1); f(T); const g = T.grupo(); g.position.set(x, y, z); padre.add(g); return g; };
   const cil = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
   const abollar = (g, k, s) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = 1 + (ruido(p.getX(i) * 7 + s, p.getY(i) * 7 + p.getZ(i) * 5 + s) - .5) * k; p.setXYZ(i, p.getX(i) * q, p.getY(i), p.getZ(i) * q); } return g; };
@@ -46,6 +46,17 @@ function crearCaballero(escena) {
     return T.grupo();
   })();
   hoja.rotation.z = .3; espada.add(hoja); escena.add(espada);
+  const espada2 = new THREE.Group(), hoja2 = hoja.clone(), mano2 = new THREE.Vector3(), punta2 = new THREE.Vector3(); hoja2.rotation.z = -.3; espada2.add(hoja2); espada2.visible = false; escena.add(espada2);
+  // Armadura nueva: blanca, entera y sin óxido
+  const nueva = [pieza(torso, 0, 0, 0, T => {
+    for (const s of [-1, 1]) { T.pon('metal', new THREE.SphereGeometry(.24, 6, 3, 0, PI2, 0, 1.75).scale(1.15, .95, 1), plata, s * .42, .53, 0, 0, 0, -s * .25); T.pon('metal', new THREE.ConeGeometry(.07, .26, 4), plata, s * .5, .8, 0, 0, 0, -s * .35); }
+    T.pon('brillo', new THREE.OctahedronGeometry(.07), '#9fe4ff', 0, .42, .3);
+  }), pieza(cabeza, 0, 0, 0, T => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) T.pon('metal', new THREE.ConeGeometry(.05, .36 - i * .07, 3), plata, s * (.2 + i * .03), .36 - i * .1, -.06, 0, -.5, -s * (.35 + i * .3)); })];
+  nueva.forEach(g => { g.visible = false; });
+  function renace() {
+    const blanco = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.34, 1.42), emissive: '#4a5264', specular: 0xdfe8ff, shininess: 40 });
+    nueva.forEach(g => { g.visible = true; }); for (const g of [G, espada, espada2]) g.traverse(o => { if (o.material === MAT.metal) o.material = blanco; });
+  }
 
   // Capa: tela de verlet de pocos polígonos, sujeta a los hombros
   const CO = 7, FI = 9, n = CO * FI, pos = new Float32Array(n * 3), ant = new Float32Array(n * 3), LAR = 1.38, uniones = [], ix = [], id = (f, c) => f * CO + c;
@@ -101,6 +112,11 @@ function crearCaballero(escena) {
       const e = suave(0, 1, k), a2 = (o, x) => { o.rotation.x = mezcla(o.rotation.x, x, e); };
       G.position.y -= .44 * e + .12 * cae; a2(pi, -1.45); a2(pi.r, 1.4); a2(pd, .05); a2(pd.r, 1.5); a2(torso, .42 + cae * .75); a2(cabeza, .55); a2(izq, -.45 - cae * .7); a2(der, -.35 - cae * .8);
     }
+    G.rotation.x = 0; if (J.gira) {                  // voltereta: se hace un ovillo y gira sobre su centro
+      const u = J.gira, o = suave(0, .2, u) * (1 - suave(.8, 1, u)), g = suave(0, 1, u) * PI2, r = mezcla(.92, .55, o), a2 = (m, x) => { m.rotation.x = mezcla(m.rotation.x, x, o); };
+      a2(pi, -2); a2(pi.r, 2.1); a2(pd, -1.8); a2(pd.r, 2.1); a2(torso, .9); a2(cabeza, .6); a2(izq, -1.2); a2(der, -.6);
+      G.rotation.x = g; G.position.y += r - Math.cos(g) * r; const q = -Math.sin(g) * r; G.position.x += Math.sin(mira) * q; G.position.z += Math.cos(mira) * q;
+    }
     G.updateMatrixWorld(true); der.localToWorld(mano.set(0, -.72, .02));
 
     // la punta va a remolque de la mano, como un carro, y siempre toca el suelo
@@ -110,6 +126,10 @@ function crearCaballero(escena) {
     if (k && J.levanta) { const q = Math.min(1, dt * 5); espada.position.lerp(mano, q); suelta.lerp(punta, q); espada.lookAt(suelta); }   // la recoge
     else if (k) { const g = suelo(espada.position.x, espada.position.z) + .07; espada.position.y += (g - espada.position.y) * Math.min(1, dt * 5); espada.lookAt(suelta); }
     else { espada.position.copy(mano); espada.lookAt(punta); suelta.copy(punta); espada.scale.set(1 + (esc - 1) * .6, 1 + (esc - 1) * .6, esc); } hoja.rotation.z = .3 + a * .05 * andar;
+    espada2.visible = !!J.doble; if (J.doble) {       // la segunda va en la otra mano y barre el lado contrario
+      izq.localToWorld(mano2.set(0, -.72, .02)); const g = atras - .5 * (1 - alza) + Math.PI * alza, h = L * .92; punta2.set(mano2.x + Math.sin(g) * h, 0, mano2.z + Math.cos(g) * h); punta2.y = mezcla(suelo(punta2.x, punta2.z) + .06, mano2.y + .12, alza);
+      if (k) espada2.position.y += (suelo(espada2.position.x, espada2.position.z) + .07 - espada2.position.y) * Math.min(1, dt * 5); else { espada2.position.copy(mano2); espada2.lookAt(punta2); espada2.scale.copy(espada.scale); }
+    }
     if (!J.foto && Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
 
     if (!lista) { for (let f = 0; f < FI; f++) for (let c = 0; c < CO; c++) { anclar(c); const k = id(f, c) * 3; pos[k] = ant[k] = v.x - Math.sin(J.dir) * f * .03; pos[k + 1] = ant[k + 1] = v.y - f * largoFila; pos[k + 2] = ant[k + 2] = v.z - Math.cos(J.dir) * f * .03; } lista = true; }
@@ -117,5 +137,5 @@ function crearCaballero(escena) {
     for (let c = 0; c < CO; c++) { anclar(c); pos[c * 3] = v.x; pos[c * 3 + 1] = v.y; pos[c * 3 + 2] = v.z; }
     gc.attributes.position.needsUpdate = true;
   }
-  return { partes: { G, torso, cabeza, izq, der, pi, pd, espada, hoja, capa }, reinicia() { lista = false; resto = 0; }, animar, punta, espada, capa: pos };
+  return { partes: { G, torso, cabeza, izq, der, pi, pd, espada, hoja, capa }, renace, reinicia() { lista = false; resto = 0; }, animar, punta, espada, capa: pos };
 }
