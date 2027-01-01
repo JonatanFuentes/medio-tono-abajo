@@ -93,13 +93,13 @@ function muroEntre(x1, z1, x2, z2) {                 // fracción libre entre ju
     const t = ((ax - x1) * sz - (az - z1) * sx) / k, u = ((ax - x1) * rz - (az - z1) * rx) / k; if (t > 0 && t < m && u > -.05 && u < 1.05) m = t; }
   return m;
 }
-const C = crearCombate(E, J);
+const C = crearCombate(E, J); const quieto = () => C.fase !== 'calma' && C.fase !== 'lucha';   // de rodillas no manda el jugador
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Quiere rodar, pero la espada no lo deja. J.rueda va de 0 a 1 durante el intento
 const queja = $('queja'); let nQueja = 0, relojQueja, temblor = 0;
 function intentarRodar(dt) {
-  if (intenta && !J.rueda && !J.alza && C.fase !== 'fin') { intenta = false; J.rueda = .001; J.vel = 0; Sonido.toca('capa', { v: .6, t: 1.2 }); const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
-  if (C.fase === 'fin') { J.rueda = 0; intenta = false; } if (!J.rueda) return 0;
+  if (intenta && !J.rueda && !J.alza && !quieto()) { intenta = false; J.rueda = .001; J.vel = 0; Sonido.toca('capa', { v: .6, t: 1.2 }); const b = $('rodar'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); }
+  if (quieto()) { J.rueda = 0; intenta = false; } if (!J.rueda) return 0;
   const antes = J.rueda, u = J.rueda = antes + dt / 1.35;
   if (antes < .37 && u >= .37) {                     // el tirón
     temblor = 1; Sonido.toca('hierro', { v: .9, t: .6, eco: .5 }); Sonido.toca('cadena', { v: .7, t: .9 }); Sonido.toca('caida', { v: .8, t: .85, tras: .08 }); const p = K.punta; C.salpica(p.x, p.y, p.z, 12); C.salpica(J.x, J.y, J.z, 6);
@@ -110,7 +110,7 @@ function intentarRodar(dt) {
 }
 function mover(dt) {
   const impulso = intentarRodar(dt);
-  const quieto = C.fase === 'fin' || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * quieto, anda = l > .12;
+  const libre = quieto() || J.rueda ? 0 : 1, x = (T.KeyD ? 1 : 0) - (T.KeyA ? 1 : 0) + pal.x, y = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0) - pal.y, l = Math.hypot(x, y) * libre, anda = l > .12;
   // cada zancada es un tirón: avanza cuando empuja la pierna y casi se frena entre pasos
   const tiron = .4 + 1.2 * Math.sin(J.paso) ** 2;
   J.vel += ((anda ? Math.min(1, l) * PESO.paso * tiron : 0) - J.vel) * Math.min(1, dt * PESO.arranque * (anda ? 1.6 : 2));
@@ -152,7 +152,8 @@ function ambiente(dt) {
 }
 let plano = 0;                                       // al empezar la lucha la cámara se aleja y sube
 function camara(dt) {
-  if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (9 - zoom) * k; if (mira.id === null) inclina += (.42 - inclina) * k; }
+  if (C.fase === 'tarot') { plano = 0; const k = Math.min(1, dt * .8); zoom += (6.4 - zoom) * k; inclina += (.3 - inclina) * k; giro += calma ? 0 : dt * .06; }
+  else if (C.fase !== 'calma' && plano < 3) { plano += dt; const k = Math.min(1, dt * 1.6); zoom += (9 - zoom) * k; if (mira.id === null) inclina += (.42 - inclina) * k; }
   if (C.fase === 'fin') { const k = Math.min(1, dt * .7); zoom += (8.5 - zoom) * k; inclina += (.68 - inclina) * k; giro += calma ? 0 : dt * .13; }
   const vaiven = calma ? 0 : Math.sin(J.paso * 2) * Math.min(1, J.vel / 2) * .035 + (calma ? 0 : Math.sin(temblor * 26) * temblor * .07); temblor = Math.max(0, temblor - dt * 3);
   const cx = J.x, cy = J.y + 1.75 + vaiven, cz = J.z, h = Math.cos(inclina), dx = -Math.sin(giro) * h, dz = -Math.cos(giro) * h, lib = muroEntre(cx, cz, cx + dx * (zoom + .5), cz + dz * (zoom + .5));

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Noitra</title>
-<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Entonces salen de la tierra gatos con antenas, verdes, negros, rosados y amarillos, y hay que resistir dos rondas cortas. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
+<meta name="claude:search" content="Noitra es un paseo 3D lowpoly con estética de videojuego retro de los 90. Un caballero de armadura plateada y oxidada, con capa negra, arrastra una espada enorme por un trigal hacia un castillo mientras cae la noche. Entonces salen de la tierra gatos con antenas, verdes, negros, rosados y amarillos, y hay que resistir rondas cortas hasta que una tirada de tarot decide si seguir adelante o rendirse. Se controla con WASD, flechas o joystick táctil. Walking simulator, liminal, PS1, fantasía oscura.">
 <script>
 // Si hay una versión más nueva publicada, vuelve a abrir la página saltándose la caché
-const VERSION = "4db3276da5";
+const VERSION = "f4eb50c8c2";
 if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(({ version }) => {
   const u = new URL(location.href);
   if (version && version !== VERSION && u.searchParams.get('v') !== version) { u.searchParams.set('v', version); location.replace(u); }
@@ -14,7 +14,7 @@ if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica&display=swap">
-<link rel="stylesheet" href="style.css?v=4db3276da5">
+<link rel="stylesheet" href="style.css?v=f4eb50c8c2">
 </head>
 <body>
 <canvas id="vista" tabindex="0" aria-label="Mundo 3D. Camina con WASD o las flechas."></canvas>
@@ -29,15 +29,23 @@ if (location.hostname.endsWith('github.io')) fetch('version.json?t=' + Date.now(
 <p id="queja" aria-live="polite"></p>
 <button id="rodar" type="button" hidden>Rodar</button>
 <button id="ajustes" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="ondas" d="M16 9q2.5 3 0 6M18.5 6.5q5 5.5 0 11"/><path class="cruz" d="M16.5 9l5 6M21.5 9l-5 6"/></svg></button>
+<section id="tarot" aria-label="Tirada de tarot" hidden>
+  <h2 id="pide" aria-live="polite"></h2>
+  <div id="mesa" aria-live="polite"></div>
+  <div id="abanico"></div>
+  <div id="fallo" aria-live="polite" hidden><h2 id="veredicto"></h2><p id="razon"></p><button id="sigue" type="button"></button></div>
+</section>
 <div id="velo"></div>
-<script src="lib/three.min.js?v=4db3276da5"></script>
-<script src="js/mundo.js?v=4db3276da5"></script>
-<script src="js/texturas.js?v=4db3276da5"></script>
-<script src="js/terreno.js?v=4db3276da5"></script>
-<script src="js/objetos.js?v=4db3276da5"></script>
-<script src="js/caballero.js?v=4db3276da5"></script>
-<script src="js/sonido.js?v=4db3276da5"></script>
-<script src="js/gatos.js?v=4db3276da5"></script>
-<script src="js/juego.js?v=4db3276da5"></script>
+<script src="lib/three.min.js?v=f4eb50c8c2"></script>
+<script src="js/mundo.js?v=f4eb50c8c2"></script>
+<script src="js/texturas.js?v=f4eb50c8c2"></script>
+<script src="js/terreno.js?v=f4eb50c8c2"></script>
+<script src="js/objetos.js?v=f4eb50c8c2"></script>
+<script src="js/caballero.js?v=f4eb50c8c2"></script>
+<script src="js/sonido.js?v=f4eb50c8c2"></script>
+<script src="js/cartas.js?v=f4eb50c8c2"></script>
+<script src="js/tarot.js?v=f4eb50c8c2"></script>
+<script src="js/gatos.js?v=f4eb50c8c2"></script>
+<script src="js/juego.js?v=f4eb50c8c2"></script>
 </body>
 </html>

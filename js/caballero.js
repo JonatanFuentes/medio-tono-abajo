@@ -107,7 +107,8 @@ function crearCaballero(escena) {
     const atras = mira + Math.PI; if (!lista) punta.set(mano.x + Math.sin(atras) * 2, 0, mano.z + Math.cos(atras) * 2);
     let ang = Math.atan2(punta.x - mano.x, punta.z - mano.z), d = Math.atan2(Math.sin(ang - atras), Math.cos(ang - atras)); ang = atras + Math.max(-.55, Math.min(1.15, d)) * (1 - alza);
     let hz = L * .94; for (let i = 0; i < 3; i++) { punta.x = mano.x + Math.sin(ang) * hz; punta.z = mano.z + Math.cos(ang) * hz; punta.y = mezcla(suelo(punta.x, punta.z) + .06, mano.y + .12, alza); const y = Math.min(L * .8, Math.abs(punta.y - mano.y)); hz = Math.sqrt(L * L - y * y); }
-    if (k) { const g = suelo(espada.position.x, espada.position.z) + .07; espada.position.y += (g - espada.position.y) * Math.min(1, dt * 5); espada.lookAt(suelta); }
+    if (k && J.levanta) { const q = Math.min(1, dt * 5); espada.position.lerp(mano, q); suelta.lerp(punta, q); espada.lookAt(suelta); }   // la recoge
+    else if (k) { const g = suelo(espada.position.x, espada.position.z) + .07; espada.position.y += (g - espada.position.y) * Math.min(1, dt * 5); espada.lookAt(suelta); }
     else { espada.position.copy(mano); espada.lookAt(punta); suelta.copy(punta); espada.scale.set(1 + (esc - 1) * .6, 1 + (esc - 1) * .6, esc); } hoja.rotation.z = .3 + a * .05 * andar;
     if (Math.hypot(punta.x - huella.x, punta.z - huella.y) > .75) { const S = uH.uSurco.value; S.unshift(S.pop().clone()); S[0].set(punta.x, punta.z); huella.copy(S[0]); }
 
