@@ -10,8 +10,7 @@ const TRIGAL = {
 const HISTORIA = {
   segundos: 25,       // segundos caminando hasta que aparece la frase
   frase: '¿Desde cuándo mi espada es tan pesada?',
-  duda: '¿Valdrá la pena seguir adelante?',   // al terminar la ronda 2
-  arder: 'Seguir adelante solo sería arder',
+  final: 'Hay que arder hasta que solo queden cenizas blancas',   // al terminar la ronda 2
   anochecer: 16,      // segundos que tarda en hacerse de noche
 };
 const PESO = { paso: 2.3, arranque: 2.6, giro: 3,    // velocidad, aceleración y giro
